@@ -46,7 +46,7 @@
 
 ## Done
 - [x] 2026-12-01 – Link each Committee of Adjustment file to later permits at that address
-- [x] 2026-12-01 – Permits tab: one row per address, with its projects and variance files
+- [x] 2026-12-01 – Permits tab: one row per address, with projects and variance files
 - [x] 2026-12-01 – Permits: copy the number and open the City's permit status search
 - [x] 2026-12-01 – Map on phones: filters fold away; the map is on the first screen
 - [x] 2026-12-01 – Permits: one row per project, plumbing and drain permits inside
