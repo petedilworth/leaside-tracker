@@ -133,6 +133,9 @@ def inspections(conn, areas) -> dict:
         group = 2 if "closed" in status else 1 if "conditional" in status else 0
         parts = (r["summary"] or "").split(" · ")
         address = raw.get("address") or (parts[0] if parts else "")
+        # The City writes an empty unit number as the word None. Shown without it;
+        # the stored record is untouched.
+        address = " ".join(w for w in address.split() if w != "None")
         found = " · ".join(parts[1:])
         name = raw.get("estName") or r["title"].split(": ", 1)[-1]
         tags = []

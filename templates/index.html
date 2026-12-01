@@ -55,7 +55,7 @@
 {% set page = 'today' %}{% include "_shell_nav.html" %}
 
 <h1>This week in the neighbourhood</h1>
-<p class="lead">Since {{ b.week_start }}. Collected <time data-ts="{{ b.latest_run or b.now }}">{{ (b.latest_run or b.now)[:16] }}</time>.
+<p class="lead">Since {{ b.week_start_label }}. Collected <time data-ts="{{ b.latest_run or b.now }}">{{ (b.latest_run or b.now)[:16] }}</time>.
   Everything here comes from the public sources named at the bottom.</p>
 
 <div class="tiles">

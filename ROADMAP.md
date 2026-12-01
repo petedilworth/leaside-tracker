@@ -28,13 +28,31 @@
 - [ ] Shorten stored story text; some posts are kept and published nearly whole
 - [ ] Count a police call once when two units log the same event
 - [ ] Stop tagging far-off Bayview Avenue stories as Leaside
-- [ ] Bigger buttons on phones; the News filters are 24 px tall
 - [ ] Leave the 60,000 flip lines out of the changes download; keep them in the log
 - [ ] Email coa.ny@toronto.ca to join the agenda list and ask for hearing minutes
 - [ ] Link each hearing to its own YouTube video, not just the City's channel
 - [ ] Read a decision PDF you save from the City's page: names, variances, conditions
+- [ ] Map on phones: fold the filters away so the map shows on the first screen
+- [ ] News on computers: shrink the pinned filter bar; it holds a third of the screen
+- [ ] News: drop the items-in-view tile; it repeats the unread count
+- [ ] Today: stop showing one story under both Coming up and Stories
+- [ ] Police call rows: say the call type once, not three times
+- [ ] Permits: one row per project, with its plumbing and drain permits inside
+- [ ] Variances: merge the two rows a file gets when one lacks its file number
+- [ ] Restaurants: show infraction text in sentence case, not capitals
+- [ ] One filter button style across News, Police, Map and the tabs
+- [ ] Today tiles: no red or green where a higher count is not bad news
+- [ ] Tabs load every record at once; Permits is 3 MB. Load older ones on demand
 
 ## Done
+- [x] 2026-12-01 – Bigger buttons on phones; the News filters are 24 px tall
+- [x] 2026-12-01 – News filters no longer cover half the phone screen while you scroll
+- [x] 2026-12-01 – Pale grey dates and times darkened so they can be read
+- [x] 2026-12-01 – Police cards no longer compare with weeks checked less often
+- [x] 2026-12-01 – Phone header: two even rows of page buttons; the area list is hidden
+- [x] 2026-12-01 – Restaurant addresses no longer show the word None
+- [x] 2026-12-01 – Today shows the week's start as Tue, Nov 24, not 2026-11-24
+- [x] 2026-12-01 – Fixed an email test that began failing when its fixed date aged
 - [x] 2026-11-16 – Each variance file links to the City's page, agenda and recording
 - [x] 2026-11-16 – Boundary-street police records shown again; 1,130 were hidden
 - [x] 2026-11-16 – Stopped 1,170 records flipping hidden and back every day

@@ -224,6 +224,7 @@ def build(conn, areas, cfg, now=None) -> dict:
     runs = db.recent_runs(conn, 1)
     return {
         "now": _iso(now), "week_start": (now - timedelta(days=WEEK)).date().isoformat(),
+        "week_start_label": f"{now - timedelta(days=WEEK):%a, %b} {(now - timedelta(days=WEEK)).day}",
         "tiles": tiles, "calls": calls[:12], "calls_total": len(calls), "call_kinds": call_kinds,
         "calls_ignored": calls_ignored,
         "stories": stories, "permits": big, "permits_total": len(permits),

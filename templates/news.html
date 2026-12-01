@@ -15,6 +15,14 @@
 
   .bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0 6px;
          border-bottom:1px solid var(--line); margin-bottom:8px; }
+  /* On a phone the filters are taller than half the screen, so they scroll
+     away with the page instead of staying on top of the list. */
+  @media (max-width:640px) {
+    .bar { position:static; }
+    .bar .chip { padding:8px 13px; }
+    button.done { min-width:44px; min-height:44px; margin:-8px -10px 0 0; }
+    button.more { padding:8px 0; }
+  }
   .row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; align-items:center; }
   .row .lbl { font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); margin-right:2px; min-width:44px; }
   .chip { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:4px 11px;
@@ -107,7 +115,7 @@
     <button class="chip" aria-pressed="{{ 'true' if days == window_days else 'false' }}" data-filter="{{ days }}">{{ label }}</button>
     {% endfor %}
     <span class="chip" style="border:0;background:none;cursor:default;color:var(--faint)"
-          title="Police collision and crime records arrive months, sometimes years, late">late data lives here</span>
+          title="Police collision and crime records arrive months, sometimes years, late">crime and collision records arrive months late</span>
   </div>
   <div class="row" data-group="cat">
     <span class="lbl">Type</span>

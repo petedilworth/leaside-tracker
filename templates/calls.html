@@ -123,7 +123,8 @@
 <section id="months" aria-labelledby="months-h">
   <h2 id="months-h">By month</h2>
   <div class="scroll" id="months-wrap"><table class="months" id="months-t"></table></div>
-  <p class="note">Counts by the month the police logged each call, Toronto time. Darker cells hold more calls.</p>
+  <p class="note">Counts by the month the police logged each call, Toronto time. Darker cells hold more calls.
+    Months before November 2026 are undercounted: the tracker checked the map less often then.</p>
 </section>
 
 <section id="list" aria-labelledby="list-h">
@@ -234,6 +235,7 @@
   // ---- cards ----
   var BLOCKS = [['Overnight', 'midnight to 6 am'], ['Morning', '6 am to noon'],
                 ['Afternoon', 'noon to 6 pm'], ['Evening', '6 pm to midnight']];
+  var HOURLY_FROM = Date.parse('2026-11-03T05:00:00Z');   // midnight in Toronto
   function tile(label, value, sub, cls) {
     return '<div class="tile' + (cls ? ' ' + cls : '') + '"><div class="l">' + esc(label) +
       '</div><div class="v' + (String(value).length > 9 ? ' small' : '') + '">' + value + '</div>' +
@@ -244,9 +246,14 @@
     var prev = pool.filter(function (c) { return c.ms >= NOW - 60 * DAY && c.ms < NOW - 30 * DAY; });
     // How much of the previous 30 days the log covers. Comparing with a few
     // logged days would make every number look like a jump.
-    var covered = D.first ? Math.max(0, Math.min(30, (NOW - 30 * DAY - Date.parse(D.first)) / DAY)) : 0;
+    // Before 3 November 2026 the tracker read the police map a few times a day
+    // and missed calls, so those days are not a fair "before" either.
+    var fair = D.first ? Math.max(Date.parse(D.first), HOURLY_FROM) : 0;
+    var thin = D.first && Date.parse(D.first) < HOURLY_FROM && fair > NOW - 60 * DAY;
+    var covered = D.first ? Math.max(0, Math.min(30, (NOW - 30 * DAY - fair) / DAY)) : 0;
     function before(n) {
       return covered >= 29 ? 'previous 30 days: ' + num(n)
+        : thin ? 'no fair comparison until ' + fmtDay.format(new Date(fair + 60 * DAY))
         : covered >= 1 ? 'previous 30 days: only ' + Math.round(covered) + ' day' + (Math.round(covered) === 1 ? '' : 's') + ' logged'
         : 'nothing logged before';
     }
@@ -274,7 +281,10 @@
              'within ' + nearM + ' m in 30 days', 'fact')
       : tile('Near home', '<a href="map.html">Set it</a>', 'pin your home on the map; it stays in this browser', 'fact');
     $('tiles').innerHTML = html;
-    $('cards-note').textContent = (covered < 29 && D.first ? 'The log began on ' +
+    $('cards-note').textContent = (covered < 29 && thin ? 'Before ' + fmtDay.format(new Date(HOURLY_FROM)) +
+      ' the tracker checked the police map less often and missed calls, so the cards do not compare with ' +
+      'those weeks. They will compare from ' + fmtDay.format(new Date(fair + 60 * DAY)) + '. '
+      : covered < 29 && D.first ? 'The log began on ' +
       fmtDay.format(new Date(D.first)) + ', so the cards compare with the previous 30 days from ' +
       fmtDay.format(new Date(Date.parse(D.first) + 60 * DAY)) + '. ' : '') +
       'Small numbers move a lot by chance: 2 one month and 4 the next is not a trend.';

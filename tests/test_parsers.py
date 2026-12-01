@@ -2107,10 +2107,14 @@ def test_every_collected_source_has_a_publisher_page_and_terms():
 
 def _sourced_db(tmp_path):
     from leaside import db
+    from datetime import datetime, timedelta, timezone
     conn = db.connect(tmp_path / "t.db")
+    # Dated a week back, not on a fixed day: the email leaves out permits older
+    # than the source's age limit, and a fixed date aged past it.
     db.upsert_item(conn, _item(source_id="city_building_permits", category="permit", url=None,
                                title="New Building: 1 Rumsey Rd", external_id="p1",
-                               area="leaside", published_at="2026-10-01"))
+                               area="leaside",
+                               published_at=(datetime.now(timezone.utc) - timedelta(days=7)).date().isoformat()))
     db.upsert_item(conn, _item(source_id="ra_leaside", title="Meeting", external_id="m1",
                                area="leaside", published_at="2026-10-02"))
     db.upsert_item(conn, _item(source_id="tps_reported_crime", category="crime", url=None,

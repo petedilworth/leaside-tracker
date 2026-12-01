@@ -1,12 +1,12 @@
 {# Shared tokens and chrome, included once in <head>. #}
 <style>
   :root {
-    --bg:#f7f5f1; --fg:#1c1b19; --muted:#6f6a63; --faint:#a39d94; --line:#e4e0d8;
+    --bg:#f7f5f1; --fg:#1c1b19; --muted:#6f6a63; --faint:#736e66; --line:#e4e0d8;
     --card:#fffdf9; --accent:#8a3b2a; --accent-soft:#f3e4df; --new:#2e6b47;
     --s0:#2a78d6; --s1:#eb6834; --s2:#1baf7a;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#161513; --fg:#ebe7e0; --muted:#a19a90; --faint:#6b665e; --line:#2c2925;
+    :root { --bg:#161513; --fg:#ebe7e0; --muted:#a19a90; --faint:#8f887e; --line:#2c2925;
             --card:#1e1c19; --accent:#e0a08e; --accent-soft:#33241f; --new:#7fc39a;
             --s0:#3987e5; --s1:#d95926; --s2:#199e70; }
   }
@@ -20,12 +20,21 @@
   .wrap.wide { max-width:1100px; }
   .top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap;
          padding:6px 0 10px; border-bottom:1px solid var(--line); margin-bottom:16px; }
-  .top .brand { font-weight:700; font-size:18px; letter-spacing:-0.01em; text-decoration:none; }
+  .top .brand { font-weight:700; font-size:18px; letter-spacing:-0.01em; text-decoration:none; color:var(--fg); }
   .top .brand small { font-weight:400; color:var(--muted); font-size:12.5px; margin-left:8px; }
   .nav { display:flex; gap:4px; flex-wrap:wrap; }
   .nav a { text-decoration:none; font-size:14px; color:var(--muted); padding:4px 10px; border-radius:999px; }
   .nav a:hover { color:var(--fg); background:var(--accent-soft); }
   .nav a[aria-current="page"] { color:var(--fg); background:var(--card); border:1px solid var(--line); }
+  /* Phones: the list of areas goes, and the eight pages sit in two even rows
+     of four, each tall enough to hit with a thumb. */
+  @media (max-width:560px) {
+    .top { padding:2px 0 8px; gap:4px; margin-bottom:14px; }
+    .top .brand small { display:none; }
+    .nav { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:2px; width:100%; }
+    .nav a { padding:0 2px; min-height:40px; display:flex; align-items:center; justify-content:center;
+             font-size:13px; border:1px solid transparent; }
+  }
   .stamp { color:var(--muted); font-size:13.5px; margin:4px 0 18px; }
   h1 { font-size:24px; margin:0 0 2px; letter-spacing:-0.01em; }
   .sources { margin-top:36px; }
