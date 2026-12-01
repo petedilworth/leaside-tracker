@@ -2809,6 +2809,37 @@ def test_topic_tabs_build_rows_and_news_leaves_them_out(tmp_path):
     assert [it["category"] for it in news["items"]] == ["ra_news"]
 
 
+def test_permits_of_one_project_share_one_row(tmp_path):
+    """A renovation's building, plumbing and drain permits are one project: one
+    row, led by the building permit, dated by the newest, naming every permit.
+    A permit with another project number stays a row of its own."""
+    from leaside import db, topics
+    conn = db.connect(tmp_path / "t.db")
+    def permit(ext, num, kind, work, day, desc):
+        db.upsert_item(conn, {"source_id": "city_building_permits", "category": "permit",
+                              "title": f"{work}: 34 Rumsey Rd", "url": None, "external_id": ext,
+                              "area": "leaside", "published_at": day,
+                              "raw": {"PERMIT_NUM": num, "REVISION_NUM": "00", "PERMIT_TYPE": kind,
+                                      "WORK": work, "STREET_NUM": "34", "STREET_NAME": "RUMSEY",
+                                      "STREET_TYPE": "RD", "STATUS": "Permit Issued", "DESCRIPTION": desc}})
+    permit("a", "25 194064 BLD", "Small Residential Projects", "Addition(s)", "2025-08-01", "Rear addition")
+    permit("b", "25 194064 PLB", "Plumbing(PS)", "Building Permit Related(PS)", "2026-11-27", "Plumbing - Rear addition")
+    permit("c", "25 194064 DRN", "Drain and Site Service", "Building Permit Related (DR)", "2026-11-27", "Drain - Rear addition")
+    permit("d", "26 275692 DEM", "Demolition Folder (DM)", "Demolition", "2026-11-26", "Demolish garage")
+    conn.commit()
+    rows = topics.permits(conn, geo.Areas.load("config/areas.geojson"))["rows"]
+    assert len(rows) == 2
+    project, demolition = rows
+    assert project["t"] == "2026-11-27" and project["x"] == "Rear addition"
+    assert topics.PERMIT_GROUPS[project["c"]] == "Additions and renovations"
+    assert project["d"] == ["2026-11-27", "2025-08-01"]
+    assert sorted(p[0] for p in project["p"]) == ["Building", "Drains", "Plumbing"]
+    assert {p[3] for p in project["p"]} == {"25 194064 BLD", "25 194064 PLB", "25 194064 DRN"}
+    assert topics.PERMIT_GROUPS[demolition["c"]] == "Demolitions" and "p" not in demolition
+    # Nothing was dropped from the log to do this.
+    assert conn.execute("SELECT COUNT(*) FROM items WHERE category = 'permit'").fetchone()[0] == 4
+
+
 # ---------------------------------------------------------------- Committee of Adjustment agendas
 
 AGENDA_PDF = FIX / "coa_agenda_2026-11-26.pdf"

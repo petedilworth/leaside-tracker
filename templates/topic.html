@@ -56,6 +56,9 @@
   .row .lk a { display:inline-block; padding:7px 0; color:var(--accent); }
   .row details { margin-top:4px; font-size:13px; }
   .row summary { color:var(--accent); cursor:pointer; }
+  .row .also { font-size:13px; color:var(--muted); margin:4px 0 0; }
+  .row .parts { margin:4px 0 0; padding-left:18px; font-size:13px; }
+  @media (max-width:640px) { .row summary { padding:10px 0; } }
   .row dl { display:grid; grid-template-columns:max-content 1fr; gap:2px 12px; margin:6px 0 0; }
   .row dt { color:var(--muted); }
   .row dd { margin:0; }
@@ -184,8 +187,12 @@
   }
   function cards(pool) {
     var N = D.card_days, a = daysAgo(N), b = daysAgo(2 * N);
-    var cur = pool.filter(function (r) { return r.t > a && r.t <= TODAY; });
-    var prev = pool.filter(function (r) { return r.t > b && r.t <= a; });
+    // A project with several permits carries each permit's day in r.d, and
+    // counts once in every period one of them falls in.
+    function within(r, from, to) {
+      return (r.d || [r.t]).some(function (t) { return t > from && t <= to; }); }
+    var cur = pool.filter(function (r) { return within(r, a, TODAY); });
+    var prev = pool.filter(function (r) { return within(r, b, a); });
     var full = D.first && D.first <= b;
     $('hero-n').textContent = num(cur.length);
     $('hero-d').textContent = D.hero + (full ? ' · the period before: ' + num(prev.length) : '');
@@ -234,6 +241,12 @@
         esc(g) + '<span class="n">' + num(n) + '</span></button>';
     }).join('');
   }
+  // "Building, plumbing, 2 heating": each kind of permit once, with a count.
+  function parts(p) {
+    var n = {}, order = [];
+    p.forEach(function (x) { if (!n[x[0]]) { n[x[0]] = 0; order.push(x[0]); } n[x[0]]++; });
+    return order.map(function (k, i) { var t = i ? k.toLowerCase() : k; return n[k] > 1 ? n[k] + ' ' + t : t; }).join(', ');
+  }
   function row(r) {
     var d = metres(r);
     return '<li class="row"><time datetime="' + esc(r.t) + '">' + esc(dayText(r.t)) + '</time><b>' + esc(r.h) + '</b>' +
@@ -241,10 +254,14 @@
       '<span class="w">' + esc(r.s) + (r.s ? ' · ' : '') + esc(AREA[r.a] || 'Unmatched') +
       (d < Infinity ? ' · ' + (d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km') + ' from home' : '') + '</span>' +
       (r.x ? '<p class="x">' + esc(r.x) + '</p>' : '') +
+      (r.p ? '<p class="also">' + num(r.p.length) + ' permits: ' + esc(parts(r.p)) + '</p>' : '') +
       (r.l && r.l.length ? '<ul class="lk">' + r.l.map(function (p) {
         return '<li><a href="' + esc(p[1]) + '" target="_blank" rel="noopener">' + esc(p[0]) + '</a></li>'; }).join('') + '</ul>' : '') +
       ((r.f && r.f.length) || r.u ? '<details><summary>Details</summary><dl>' + (r.f || []).map(function (p) {
         return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' +
+        (r.p ? '<p class="also">Every permit of this project:</p><ul class="parts">' + r.p.map(function (p) {
+          return '<li><b>' + esc(p[0]) + '</b> · ' + esc(p[1] || 'No status') + ' · ' + esc(dayText(p[2])) +
+            ' · ' + esc(p[3]) + '</li>'; }).join('') + '</ul>' : '') +
         (r.u ? '<p><a href="' + esc(r.u) + '" target="_blank" rel="noopener">The City\'s page for this file</a></p>' : '') + '</details>' : '') +
       '</li>';
   }
@@ -253,7 +270,7 @@
     var m = pool.filter(function (r) {
       if (r.t < s || st.off.indexOf(r.c) >= 0) return false;
       if (st.near && metres(r) > nearM) return false;
-      if (q && (r.h + ' ' + r.s + ' ' + (r.x || '') + ' ' + (r.f || []).map(function (p) { return p[1]; }).join(' ') + ' ' + G[r.c] + ' ' + (r.g || []).join(' ')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (r.h + ' ' + r.s + ' ' + (r.x || '') + ' ' + (r.f || []).map(function (p) { return p[1]; }).join(' ') + ' ' + (r.p || []).map(function (p) { return p[0] + ' ' + p[3]; }).join(' ') + ' ' + G[r.c] + ' ' + (r.g || []).join(' ')).toLowerCase().indexOf(q) < 0) return false;
       return true; });
     $('count').textContent = m.length ? 'Showing ' + num(Math.min(shownN, m.length)) + ' of ' + num(m.length) : '';
     $('rows').innerHTML = m.length ? m.slice(0, shownN).map(row).join('') : '<li class="empty">Nothing matches these filters.</li>';

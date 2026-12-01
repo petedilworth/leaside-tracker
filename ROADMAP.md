@@ -32,19 +32,20 @@
 - [ ] Email coa.ny@toronto.ca to join the agenda list and ask for hearing minutes
 - [ ] Link each hearing to its own YouTube video, not just the City's channel
 - [ ] Read a decision PDF you save from the City's page: names, variances, conditions
-- [ ] Map on phones: fold the filters away so the map shows on the first screen
 - [ ] News on computers: shrink the pinned filter bar; it holds a third of the screen
 - [ ] News: drop the items-in-view tile; it repeats the unread count
 - [ ] Today: stop showing one story under both Coming up and Stories
 - [ ] Police call rows: say the call type once, not three times
-- [ ] Permits: one row per project, with its plumbing and drain permits inside
 - [ ] Variances: merge the two rows a file gets when one lacks its file number
 - [ ] Restaurants: show infraction text in sentence case, not capitals
 - [ ] One filter button style across News, Police, Map and the tabs
 - [ ] Today tiles: no red or green where a higher count is not bad news
 - [ ] Tabs load every record at once; Permits is 3 MB. Load older ones on demand
+- [ ] Today counts single permits; the Permits tab counts projects. Make them agree
 
 ## Done
+- [x] 2026-12-01 – Map on phones: filters fold away; the map is on the first screen
+- [x] 2026-12-01 – Permits: one row per project, plumbing and drain permits inside
 - [x] 2026-12-01 – Bigger buttons on phones; the News filters are 24 px tall
 - [x] 2026-12-01 – News filters no longer cover half the phone screen while you scroll
 - [x] 2026-12-01 – Pale grey dates and times darkened so they can be read

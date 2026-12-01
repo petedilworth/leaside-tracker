@@ -337,6 +337,13 @@ def test_the_police_map_draws_filters_and_explains_a_place(tmp_path, monkeypatch
         phone = b.new_page(viewport={"width": 390, "height": 800})
         phone.goto((tmp_path / "map.html").as_uri())
         assert phone.evaluate("document.documentElement.scrollWidth") <= 390
+        # On a phone the filters start folded, so the map is on the first screen.
+        phone.wait_for_selector(".leaflet-container")
+        assert phone.locator("#layers").is_hidden()
+        assert phone.evaluate("document.querySelector('.leaflet-container').getBoundingClientRect().top") < 400
+        phone.locator("#controls > summary").click()
+        phone.locator("#layers .chip", has_text="Collisions").click()
+        assert phone.locator("#summary").inner_text().startswith("2 records")
         b.close()
 
 

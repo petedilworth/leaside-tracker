@@ -88,9 +88,51 @@ def _money(value) -> str | None:
     return f"${n:,.0f}" if n > 0 else None
 
 
+# The third part of a City permit number says which permit of the project it is.
+PERMIT_PARTS = {"BLD": "Building", "PLB": "Plumbing", "HVA": "Heating", "DRN": "Drains",
+                "DEM": "Demolition", "FSU": "Fire and security upgrade"}
+# Which permit speaks for the project: the building work first, plumbing last.
+_LEAD_ORDER = {0: 0, 1: 1, 2: 2, 4: 3, 3: 4}
+
+
+def permit_project(raw: dict, fallback: str) -> str:
+    """The City's own project number: the first two parts of the permit number.
+
+    "26 258117 BLD 00" and "26 258117 PLB 00" are the building and plumbing
+    permits of one renovation. In the collected records one such number never
+    spans two addresses."""
+    parts = str(raw.get("PERMIT_NUM") or "").split()
+    return " ".join(parts[:2]) if len(parts) >= 2 else fallback
+
+
+def _permit_part(raw: dict) -> str:
+    parts = str(raw.get("PERMIT_NUM") or "").split()
+    code = parts[2] if len(parts) > 2 else ""
+    return PERMIT_PARTS.get(code) or re.sub(r"\s*\(.*?\)\s*$", "", str(raw.get("PERMIT_TYPE") or "Permit"))
+
+
 def permits(conn, areas) -> dict:
-    rows = []
+    """One row per project, with every permit of the project listed inside it.
+
+    A renovation is filed as a building permit plus plumbing, heating and drain
+    permits, each a record of its own. Shown one by one they made a street look
+    three times as busy. Every permit is still stored, still in the downloads
+    and still named here, under its project."""
+    projects: dict[str, list] = {}
     for r, raw in _rows(conn, "permit"):
+        projects.setdefault(permit_project(raw, f"item {r['id']}"), []).append((r, raw))
+
+    def day(r):
+        return (r["published_at"] or r["first_seen_at"] or "")[:10]
+
+    def number(raw):
+        return " ".join(x for x in (raw.get("PERMIT_NUM"), f"rev {raw['REVISION_NUM']}"
+                                    if raw.get("REVISION_NUM") not in (None, "", "0", "00") else "") if x)
+
+    rows = []
+    for members in projects.values():
+        r, raw = min(members, key=lambda m: (_LEAD_ORDER[permit_group(m[1])],
+                                             str(m[1].get("REVISION_NUM") or ""), day(m[0])))
         address = ckan.permit_address(raw) or r["title"].split(": ", 1)[-1]
         use_from, use_to = raw.get("CURRENT_USE"), raw.get("PROPOSED_USE")
         uses = (f"{use_from} to {use_to}" if use_from and use_to and use_from != use_to
@@ -98,26 +140,32 @@ def permits(conn, areas) -> dict:
         units = ", ".join(x for x in (
             f"{raw['DWELLING_UNITS_CREATED']} created" if raw.get("DWELLING_UNITS_CREATED") else "",
             f"{raw['DWELLING_UNITS_LOST']} lost" if raw.get("DWELLING_UNITS_LOST") else "") if x)
-        num = " ".join(x for x in (raw.get("PERMIT_NUM"), f"rev {raw['REVISION_NUM']}"
-                                   if raw.get("REVISION_NUM") not in (None, "", "00") else "") if x)
-        rows.append({
-            "t": (r["published_at"] or r["first_seen_at"] or "")[:10],
+        days = sorted({day(m[0]) for m in members if day(m[0])}, reverse=True)
+        row = {
+            "t": days[0] if days else "",
             "c": permit_group(raw), "a": r["area"],
             "h": address, "s": " · ".join(x for x in (str(raw.get("WORK") or "").strip(),
                                                     str(raw.get("STATUS") or "").strip()) if x),
             "x": _clip(raw.get("DESCRIPTION") or r["summary"]),
-            "f": _fields(("Permit", num), ("Type", raw.get("PERMIT_TYPE")),
+            "f": _fields(("Permit", number(raw)), ("Type", raw.get("PERMIT_TYPE")),
                          ("Building", raw.get("STRUCTURE_TYPE")), ("Use", uses), ("Units", units),
                          ("Applied", raw.get("APPLICATION_DATE")), ("Issued", raw.get("ISSUED_DATE")),
                          ("Completed", raw.get("COMPLETED_DATE")), ("Builder", raw.get("BUILDER_NAME")),
                          ("Estimated cost", _money(raw.get("EST_CONST_COST")))),
-        })
+        }
+        if len(members) > 1:
+            # Every day a permit of this project is dated, so the 30-day cards
+            # count the project in each period it was active.
+            row["d"] = days
+            row["p"] = [[_permit_part(m_raw), str(m_raw.get("STATUS") or "").strip(), day(m), number(m_raw)]
+                        for m, m_raw in sorted(members, key=lambda m: day(m[0]), reverse=True)]
+        rows.append(row)
     return _base("permits", "Building permits", areas, PERMIT_GROUPS, rows,
-                 hero="permits issued in the last 30 days", card_days=30, since=90,
-                 intro="Building permits the City issued or is reviewing, newest first.",
-                 caveat="Dated by the day the permit was issued, or applied for if not yet issued. "
-                        "One project often has several permits: the building, then plumbing, "
-                        "heating and drains.",
+                 hero="projects with a permit in the last 30 days", card_days=30, since=90,
+                 intro="Building projects the City issued a permit for or is reviewing, newest first.",
+                 caveat="One row is one project. Its plumbing, heating and drain permits are listed "
+                        "inside it, not as rows of their own. Dated by the newest permit: the day it "
+                        "was issued, or applied for if not yet issued.",
                  search="Address, builder or permit number")
 
 

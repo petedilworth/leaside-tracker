@@ -17,6 +17,15 @@
   .leaflet-container.picking { cursor:crosshair; }
   .caveat { font-size:14px; color:var(--muted); margin:0 0 14px; max-width:760px; }
 
+  #controls > summary { display:none; }
+  @media (max-width:640px) {
+    #controls > summary { display:flex; align-items:center; justify-content:center; min-height:44px;
+                          margin:0 0 10px; border:1px solid var(--line); border-radius:10px;
+                          background:var(--card); color:var(--accent); font-size:14px; cursor:pointer; }
+    #controls[open] > summary { margin-bottom:12px; }
+    #controls[open] .shut, #controls:not([open]) .opened { display:none; }
+    #controls .chip { padding:8px 13px; }
+  }
   .filters { display:flex; flex-direction:column; gap:8px; margin:0 0 10px; }
   .slider { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; align-items:start; max-width:640px; }
   .slider > .lbl { padding-top:7px; }
@@ -99,6 +108,14 @@
   <p class="stamp">{{ "{:,}".format(data.records) }} records at {{ "{:,}".format(data.spots|length) }} places, built {{ generated[:10] }}</p>
 </header>
 
+<details id="controls" open>
+<summary><span class="shut">Filters and notes</span><span class="opened">Hide filters and notes</span></summary>
+<script>
+  // On a phone the notes and filters fill the first screen and push the map
+  // off it, so they start folded there. One tap opens them.
+  if (window.matchMedia && window.matchMedia('(max-width:640px)').matches)
+    document.getElementById('controls').removeAttribute('open');
+</script>
 <p class="caveat">The police place every record at the nearest intersection, never the address,
   so one circle stands for every record at that point. The bigger the circle, the more records;
   circles shrink as you zoom out so neighbours stay apart.
@@ -126,6 +143,7 @@
     <span class="hint" id="home-hint">Your pin stays in this browser only. It is never sent anywhere.</span>
   </div>
 </div>
+</details>
 <p id="summary" aria-live="polite"></p>
 
 <div id="map" role="region" aria-label="Map of police records. The table below lists the same places."></div>
