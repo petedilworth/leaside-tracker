@@ -116,8 +116,8 @@ def _permit_part(raw: dict) -> str:
     return PERMIT_PARTS.get(code) or re.sub(r"\s*\(.*?\)\s*$", "", str(raw.get("PERMIT_TYPE") or "Permit"))
 
 
-def permits(conn, areas) -> dict:
-    """One row per project, with every permit of the project listed inside it.
+def permit_projects(conn) -> list[dict]:
+    """One entry per project, with every permit of the project listed inside it.
 
     A renovation is filed as a building permit plus plumbing, heating and drain
     permits, each a record of its own. Shown one by one they made a street look
@@ -150,6 +150,7 @@ def permits(conn, areas) -> dict:
             "t": days[0] if days else "",
             "c": permit_group(raw), "a": r["area"],
             "n": permit_project(raw, ""),
+            "w": _LEAD_ORDER[permit_group(raw)],
             "h": address, "s": " · ".join(x for x in (str(raw.get("WORK") or "").strip(),
                                                     str(raw.get("STATUS") or "").strip()) if x),
             "x": _clip(raw.get("DESCRIPTION") or r["summary"]),
@@ -166,13 +167,85 @@ def permits(conn, areas) -> dict:
             row["p"] = [[_permit_part(m_raw), str(m_raw.get("STATUS") or "").strip(), day(m), number(m_raw)]
                         for m, m_raw in sorted(members, key=lambda m: day(m[0]), reverse=True)]
         rows.append(row)
-    return _base("permits", "Building permits", areas, PERMIT_GROUPS, rows,
-                 hero="projects with a permit in the last 30 days", card_days=30, since=90,
-                 intro="Building projects the City issued a permit for or is reviewing, newest first.",
-                 caveat="One row is one project. Its plumbing, heating and drain permits are listed "
-                        "inside it, not as rows of their own. Dated by the newest permit: the day it "
-                        "was issued, or applied for if not yet issued.",
-                 search="Address, builder or permit number",
+    return rows
+
+
+def address_key(address: str) -> str:
+    """"57 St Edmund'S Dr" and "57 ST EDMUND'S DR" are one house."""
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", "", str(address or "").lower())).strip()
+
+
+ADDRESS_GROUPS = PERMIT_GROUPS + ["Variance file only"]
+MAX_INSIDE = 10          # projects or files listed inside one address
+
+
+def permits(conn, areas) -> dict:
+    """One row per address: its building projects and its Committee of Adjustment files.
+
+    A house being rebuilt shows up as a variance file, then a demolition, then a
+    new building, each with plumbing and drain permits. Read as separate rows
+    that is five things; it is one house. The row is dated by its newest permit
+    and filed under its most significant recent project. An address with a
+    variance file and no permit yet is listed too: the file is the first sign
+    of a build. Every record stays in the log; this only changes what sits
+    together on the page."""
+    from datetime import date, timedelta
+    today = db.utcnow()[:10]
+    houses: dict[str, dict] = {}
+    for pr in permit_projects(conn):
+        houses.setdefault(address_key(pr["h"]), {"k": [], "v": []})["k"].append(pr)
+    for f in coa_files(conn, areas)["rows"]:
+        houses.setdefault(address_key(f["h"]), {"k": [], "v": []})["v"].append(f)
+
+    rows = []
+    for house in houses.values():
+        projects = sorted(house["k"], key=lambda x: x["t"], reverse=True)
+        files = sorted(house["v"], key=lambda x: x["t"], reverse=True)
+        row = {"g": []}
+        if projects:
+            newest = projects[0]["t"]
+            try:
+                recent = (date.fromisoformat(newest) - timedelta(days=365)).isoformat()
+            except ValueError:
+                recent = ""
+            lead = min((x for x in projects if x["t"] >= recent), key=lambda x: (x["w"], x["t"]))
+            # Dated by the newest thing at the address, so a fresh variance file
+            # lifts a house whose last permit is years old. Hearings still to
+            # come count as today, not as a future date at the top of the list.
+            dated = max([newest] + [min(f["t"], today) for f in files if f["t"]])
+            row.update(t=dated, c=lead["c"], a=lead["a"], h=re.sub(r"'S\b", "'s", lead["h"]),
+                       s=lead["s"], x=lead["x"],
+                       d=sorted({d for x in projects for d in x.get("d", [x["t"]]) if d}, reverse=True))
+        else:
+            f = files[0]
+            # A hearing next month must not sort above today's permits.
+            row.update(t=min(f["t"], today) if f["t"] else "", c=len(PERMIT_GROUPS), a=f["a"], h=f["h"],
+                       s=" · ".join(x for x in (f["s"], COA_GROUPS[f["c"]]) if x),
+                       x=_clip(f["x"]), d=[])
+        if projects:
+            # The row already shows the lead project's description in full.
+            row["k"] = [{"n": x["n"], "t": x["t"], "s": x["s"],
+                         "x": "" if x is lead else _clip(x["x"], 200), "f": x["f"],
+                         **({"p": x["p"]} if x.get("p") else {})} for x in projects[:MAX_INSIDE]]
+            row["kn"] = len(projects)
+            row["pn"] = sum(len(x.get("p") or [1]) for x in projects)
+        if files:
+            row["g"].append("Variance file")
+            row["v"] = [{"t": f["t"], "s": f["s"], "o": COA_GROUPS[f["c"]],
+                         "x": "" if not projects and f is files[0] else _clip(f["x"], 300),
+                         "l": f["l"], "ref": next((v for k, v in f["f"] if k == "File"), "")}
+                        for f in files[:MAX_INSIDE]]
+            row["vn"] = len(files)
+        rows.append(row)
+    return _base("permits", "Building permits", areas, ADDRESS_GROUPS, rows,
+                 hero="addresses with a permit in the last 30 days", card_days=30, since=90,
+                 intro="One row per address: its building permits and its Committee of Adjustment "
+                       "files, newest first.",
+                 caveat="Open a row to see each project, its plumbing, heating and drain permits, "
+                        "and the links for any variance file. Dated by the newest permit or "
+                        "variance hearing at the address. Variance files are "
+                        "collected for Leaside and Bennington Heights only.",
+                 search="Address, builder, permit or file number",
                  lookup=PERMIT_STATUS)
 
 
@@ -351,7 +424,7 @@ def coa_files(conn, areas) -> dict:
 
 
 BUILDERS = {"permits": permits, "restaurants": inspections, "variances": coa_files}
-SOURCES = {"permits": ("permit",), "restaurants": ("inspection",),
+SOURCES = {"permits": ("permit", "coa", "coa_agenda"), "restaurants": ("inspection",),
            "variances": ("coa", "coa_agenda")}
 
 

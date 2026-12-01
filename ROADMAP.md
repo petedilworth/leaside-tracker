@@ -19,7 +19,6 @@
 - [ ] Police calls by hour and weekday, once three months are logged
 - [ ] Compare break-in calls with break-in reports a few months later
 - [ ] Committee of Adjustment names and variances, if the City grants access
-- [ ] Link each Committee of Adjustment file to later permits at that address
 - [ ] Ask Leaside Life for permission to read its feed
 - [ ] Start the daily collection from Cloudflare; GitHub runs it 6 to 8 hours late
 - [ ] Decide if police calls at boundary intersections count; 64 are hidden now
@@ -43,8 +42,11 @@
 - [ ] Tabs load every record at once; Permits is 3 MB. Load older ones on demand
 - [ ] Today counts single permits; the Permits tab counts projects. Make them agree
 - [ ] Confirm the City's permit status link opens in your browser
+- [ ] Variances tab: link each file back to the permits at its address
 
 ## Done
+- [x] 2026-12-01 – Link each Committee of Adjustment file to later permits at that address
+- [x] 2026-12-01 – Permits tab: one row per address, with its projects and variance files
 - [x] 2026-12-01 – Permits: copy the number and open the City's permit status search
 - [x] 2026-12-01 – Map on phones: filters fold away; the map is on the first screen
 - [x] 2026-12-01 – Permits: one row per project, plumbing and drain permits inside

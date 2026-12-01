@@ -60,6 +60,11 @@
   .row .look a { color:var(--accent); }
   .row .copy { font:inherit; font-size:13px; min-height:36px; padding:4px 12px; margin:4px 4px 4px 0; cursor:pointer;
                border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--fg); }
+  .row .adr { display:inline-block; margin-right:2px; }
+  .row h4 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 4px; }
+  .row .part { padding:8px 0 8px 10px; border-left:3px solid var(--line); margin:0 0 10px; }
+  .row .part dl { margin-top:6px; }
+  .row .also a { color:var(--accent); }
   .row .also { font-size:13px; color:var(--muted); margin:4px 0 0; }
   .row .parts { margin:4px 0 0; padding-left:18px; font-size:13px; }
   @media (max-width:640px) { .row summary { padding:10px 0; } }
@@ -251,7 +256,54 @@
     p.forEach(function (x) { if (!n[x[0]]) { n[x[0]] = 0; order.push(x[0]); } n[x[0]]++; });
     return order.map(function (k, i) { var t = i ? k.toLowerCase() : k; return n[k] > 1 ? n[k] + ' ' + t : t; }).join(', ');
   }
+  // ---- one address: its projects and its Committee of Adjustment files ----
+  function plural(n, one, many) { return num(n) + ' ' + (n === 1 ? one : many); }
+  function inside(r) {
+    var html = '';
+    if (r.k) {
+      html += '<h4>Building projects</h4>' + r.k.map(function (k) {
+        return '<div class="part"><b>' + esc(k.s || 'Permit') + '</b> · ' + esc(dayText(k.t)) +
+          (k.x ? '<p class="x">' + esc(k.x) + '</p>' : '') +
+          (k.p ? '<ul class="parts">' + k.p.map(function (p) {
+            return '<li><b>' + esc(p[0]) + '</b> · ' + esc(p[1] || 'No status') + ' · ' + esc(dayText(p[2])) +
+              ' · ' + esc(p[3]) + '</li>'; }).join('') + '</ul>' : '') +
+          '<dl>' + (k.f || []).map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('') + '</dl>' +
+          (D.lookup && k.n ? '<p class="look"><button type="button" class="copy" data-copy="' + esc(k.n) + '">Copy number ' +
+            esc(k.n) + '</button> <a href="' + esc(D.lookup) + '" target="_blank" rel="noopener">then search the City\'s permit status page</a></p>' : '') +
+          '</div>'; }).join('') +
+        (r.kn > r.k.length ? '<p class="also">' + plural(r.kn - r.k.length, 'older project is', 'older projects are') +
+          ' in <a href="log/everything.csv">the full log</a>.</p>' : '');
+    }
+    if (r.v) {
+      html += '<h4>Committee of Adjustment files</h4>' + r.v.map(function (v) {
+        return '<div class="part"><b>' + esc(v.s || 'File') + '</b> · ' + esc(v.o) + ' · ' + esc(dayText(v.t)) +
+          (v.x ? '<p class="x">' + esc(v.x) + '</p>' : '') +
+          '<ul class="lk">' + (v.l || []).map(function (p) {
+            return '<li><a href="' + esc(p[1]) + '" target="_blank" rel="noopener">' + esc(p[0]) + '</a></li>'; }).join('') +
+          (v.ref ? '<li><a href="variances.html?q=' + encodeURIComponent(v.ref) + '">Everything on this file, on the Variances tab</a></li>' : '') +
+          '</ul></div>'; }).join('') +
+        (r.vn > r.v.length ? '<p class="also">' + plural(r.vn - r.v.length, 'older file is', 'older files are') +
+          ' on the <a href="variances.html?q=' + encodeURIComponent(r.h) + '">Variances tab</a>.</p>' : '');
+    }
+    return html;
+  }
+  function addressRow(r) {
+    var has = [];
+    if (r.kn) has.push(plural(r.kn, 'project', 'projects') + (r.pn > r.kn ? ', ' + plural(r.pn, 'permit', 'permits') : ''));
+    if (r.vn) has.push(plural(r.vn, 'variance file', 'variance files'));
+    return '<li class="row"><time datetime="' + esc(r.t) + '">' + esc(dayText(r.t)) + '</time><b class="adr">' + esc(r.h) + '</b>' +
+      '<span class="grp">' + esc(G[r.c]) + '</span>' + (r.g || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') +
+      '<span class="w">' + esc(r.s) + (r.s ? ' · ' : '') + esc(AREA[r.a] || 'Unmatched') + '</span>' +
+      (r.x ? '<p class="x">' + esc(r.x) + '</p>' : '') +
+      '<details><summary>' + esc(has.join(' · ')) + ': permits and documents</summary>' + inside(r) + '</details></li>';
+  }
+  function hay(r) {
+    return (r.k || []).map(function (k) { return k.n + ' ' + k.s + ' ' + k.x + ' ' + (k.f || []).map(function (p) { return p[1]; }).join(' ') +
+        ' ' + (k.p || []).map(function (p) { return p[0] + ' ' + p[3]; }).join(' '); }).join(' ') + ' ' +
+      (r.v || []).map(function (v) { return v.ref + ' ' + v.s + ' ' + v.o + ' ' + v.x; }).join(' ');
+  }
   function row(r) {
+    if (r.k || r.v) return addressRow(r);
     var d = metres(r);
     return '<li class="row"><time datetime="' + esc(r.t) + '">' + esc(dayText(r.t)) + '</time><b>' + esc(r.h) + '</b>' +
       '<span class="grp">' + esc(G[r.c]) + '</span>' + (r.g || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') +
@@ -278,7 +330,7 @@
     var m = pool.filter(function (r) {
       if (r.t < s || st.off.indexOf(r.c) >= 0) return false;
       if (st.near && metres(r) > nearM) return false;
-      if (q && (r.h + ' ' + r.s + ' ' + (r.x || '') + ' ' + (r.f || []).map(function (p) { return p[1]; }).join(' ') + ' ' + (r.p || []).map(function (p) { return p[0] + ' ' + p[3]; }).join(' ') + ' ' + G[r.c] + ' ' + (r.g || []).join(' ')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (r.h + ' ' + r.s + ' ' + (r.x || '') + ' ' + (r.f || []).map(function (p) { return p[1]; }).join(' ') + ' ' + (r.p || []).map(function (p) { return p[0] + ' ' + p[3]; }).join(' ') + ' ' + hay(r) + ' ' + G[r.c] + ' ' + (r.g || []).join(' ')).toLowerCase().indexOf(q) < 0) return false;
       return true; });
     $('count').textContent = m.length ? 'Showing ' + num(Math.min(shownN, m.length)) + ' of ' + num(m.length) : '';
     $('rows').innerHTML = m.length ? m.slice(0, shownN).map(row).join('') : '<li class="empty">Nothing matches these filters.</li>';

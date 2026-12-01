@@ -2800,9 +2800,10 @@ def test_topic_tabs_build_rows_and_news_leaves_them_out(tmp_path):
     v = topics.coa_files(conn, areas)["rows"][0]
     assert v["c"] == topics.COA_GROUPS.index("Approved") and v["g"] == ["Appealed", "Objections at hearing"]
     assert ["Tribunal decision", "OMB Approved"] in v["f"]
-    p = topics.permits(conn, areas)["rows"][0]
-    assert topics.PERMIT_GROUPS[p["c"]] == "New buildings" and p["h"] == "1 Rumsey Rd"
-    assert ["Builder", "ACME"] in p["f"] and not any(k == "Estimated cost" for k, _ in p["f"])
+    p = next(x for x in topics.permits(conn, areas)["rows"] if x["h"] == "1 Rumsey Rd")
+    assert topics.PERMIT_GROUPS[p["c"]] == "New buildings"
+    f = p["k"][0]["f"]
+    assert ["Builder", "ACME"] in f and not any(k == "Estimated cost" for k, _ in f)
     r = topics.inspections(conn, areas)["rows"][0]
     assert r["h"] == "Cafe X" and r["g"] == ["Crucial infraction"] and r["s"] == "1 Bayview Ave"
     news = render.collect(conn, areas, sources.load())
@@ -2827,7 +2828,8 @@ def test_permits_of_one_project_share_one_row(tmp_path):
     permit("c", "25 194064 DRN", "Drain and Site Service", "Building Permit Related (DR)", "2026-11-27", "Drain - Rear addition")
     permit("d", "26 275692 DEM", "Demolition Folder (DM)", "Demolition", "2026-11-26", "Demolish garage")
     conn.commit()
-    rows = topics.permits(conn, geo.Areas.load("config/areas.geojson"))["rows"]
+    rows = topics.permit_projects(conn)
+    rows.sort(key=lambda r: r["t"], reverse=True)
     assert len(rows) == 2
     project, demolition = rows
     assert project["t"] == "2026-11-27" and project["x"] == "Rear addition"
@@ -2838,8 +2840,24 @@ def test_permits_of_one_project_share_one_row(tmp_path):
     assert topics.PERMIT_GROUPS[demolition["c"]] == "Demolitions" and "p" not in demolition
     # The City gives no link to one application: each row carries the number to search for.
     assert project["n"] == "25 194064" and demolition["n"] == "26 275692"
+    # The tab then shows the address once, holding both projects and its
+    # Committee of Adjustment file, whose links come along.
+    db.upsert_item(conn, {"source_id": "coa_applications", "category": "coa", "title": "x", "url": None,
+                          "external_id": "v1", "area": "leaside", "published_at": "2025-03-01",
+                          "raw": {"REFERENCE_FILE#": "A0001/25NY", "STREET_NUM": "34", "STREET_NAME": "RUMSEY",
+                                  "STREET_TYPE": "RD", "HEARING_DATE": "2025-03-01",
+                                  "APPLICATION_TYPE": "Minor Variance", "C_OF_A_DESCISION": "Approved"}})
+    conn.commit()
+    houses = topics.permits(conn, geo.Areas.load("config/areas.geojson"))["rows"]
+    assert len(houses) == 1
+    house = houses[0]
+    assert house["h"] == "34 Rumsey Rd" and house["kn"] == 2 and house["pn"] == 4 and house["vn"] == 1
+    assert house["t"] == "2026-11-27" and house["g"] == ["Variance file"]
+    assert topics.PERMIT_GROUPS[house["c"]] == "Demolitions"      # the most significant recent project
+    assert [k["n"] for k in house["k"]] == ["25 194064", "26 275692"]
+    assert house["v"][0]["ref"] == "A0001/25NY" and house["v"][0]["o"] == "Approved"
     # Nothing was dropped from the log to do this.
-    assert conn.execute("SELECT COUNT(*) FROM items WHERE category = 'permit'").fetchone()[0] == 4
+    assert conn.execute("SELECT COUNT(*) FROM items WHERE category IN ('permit', 'coa')").fetchone()[0] == 5
 
 
 # ---------------------------------------------------------------- Committee of Adjustment agendas
