@@ -88,6 +88,11 @@ def _money(value) -> str | None:
     return f"${n:,.0f}" if n > 0 else None
 
 
+# The City's permit status search. Its open data carries no link to a single
+# application, and this page takes no address that opens one: the reader types
+# the number in. Each row hands them the number to type.
+PERMIT_STATUS = "https://secure.toronto.ca/ApplicationStatus/setup.do?action=init"
+
 # The third part of a City permit number says which permit of the project it is.
 PERMIT_PARTS = {"BLD": "Building", "PLB": "Plumbing", "HVA": "Heating", "DRN": "Drains",
                 "DEM": "Demolition", "FSU": "Fire and security upgrade"}
@@ -144,6 +149,7 @@ def permits(conn, areas) -> dict:
         row = {
             "t": days[0] if days else "",
             "c": permit_group(raw), "a": r["area"],
+            "n": permit_project(raw, ""),
             "h": address, "s": " · ".join(x for x in (str(raw.get("WORK") or "").strip(),
                                                     str(raw.get("STATUS") or "").strip()) if x),
             "x": _clip(raw.get("DESCRIPTION") or r["summary"]),
@@ -166,7 +172,8 @@ def permits(conn, areas) -> dict:
                  caveat="One row is one project. Its plumbing, heating and drain permits are listed "
                         "inside it, not as rows of their own. Dated by the newest permit: the day it "
                         "was issued, or applied for if not yet issued.",
-                 search="Address, builder or permit number")
+                 search="Address, builder or permit number",
+                 lookup=PERMIT_STATUS)
 
 
 # ---------------------------------------------------------------- restaurants

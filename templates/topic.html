@@ -56,6 +56,10 @@
   .row .lk a { display:inline-block; padding:7px 0; color:var(--accent); }
   .row details { margin-top:4px; font-size:13px; }
   .row summary { color:var(--accent); cursor:pointer; }
+  .row .look { font-size:13px; color:var(--muted); margin:8px 0 0; }
+  .row .look a { color:var(--accent); }
+  .row .copy { font:inherit; font-size:13px; min-height:36px; padding:4px 12px; margin:4px 4px 4px 0; cursor:pointer;
+               border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--fg); }
   .row .also { font-size:13px; color:var(--muted); margin:4px 0 0; }
   .row .parts { margin:4px 0 0; padding-left:18px; font-size:13px; }
   @media (max-width:640px) { .row summary { padding:10px 0; } }
@@ -262,7 +266,11 @@
         (r.p ? '<p class="also">Every permit of this project:</p><ul class="parts">' + r.p.map(function (p) {
           return '<li><b>' + esc(p[0]) + '</b> · ' + esc(p[1] || 'No status') + ' · ' + esc(dayText(p[2])) +
             ' · ' + esc(p[3]) + '</li>'; }).join('') + '</ul>' : '') +
-        (r.u ? '<p><a href="' + esc(r.u) + '" target="_blank" rel="noopener">The City\'s page for this file</a></p>' : '') + '</details>' : '') +
+        (r.u ? '<p><a href="' + esc(r.u) + '" target="_blank" rel="noopener">The City\'s page for this file</a></p>' : '') +
+        (D.lookup && r.n ? '<p class="look">The City has no direct link to one application. ' +
+          '<button type="button" class="copy" data-copy="' + esc(r.n) + '">Copy number ' + esc(r.n) + '</button> ' +
+          '<a href="' + esc(D.lookup) + '" target="_blank" rel="noopener">then search the City\'s permit status page</a></p>' : '') +
+        '</details>' : '') +
       '</li>';
   }
   function list(pool) {
@@ -303,6 +311,12 @@
   $('near').onchange = function () { st.near = this.checked; shownN = PAGE; render(); };
   $('q').oninput = function () { st.q = this.value; shownN = PAGE; render(); };
   $('more').onclick = function () { shownN += PAGE; render(); };
+  $('rows').addEventListener('click', function (e) {
+    var b = e.target.closest('.copy'); if (!b) return;
+    var n = b.getAttribute('data-copy');
+    function done() { b.textContent = 'Copied ' + n; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(n).then(done, function () {});
+  });
   $('chips').onclick = function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
     var g = +b.getAttribute('data-g'), at = st.off.indexOf(g);

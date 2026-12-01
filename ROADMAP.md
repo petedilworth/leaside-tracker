@@ -42,8 +42,10 @@
 - [ ] Today tiles: no red or green where a higher count is not bad news
 - [ ] Tabs load every record at once; Permits is 3 MB. Load older ones on demand
 - [ ] Today counts single permits; the Permits tab counts projects. Make them agree
+- [ ] Confirm the City's permit status link opens in your browser
 
 ## Done
+- [x] 2026-12-01 – Permits: copy the number and open the City's permit status search
 - [x] 2026-12-01 – Map on phones: filters fold away; the map is on the first screen
 - [x] 2026-12-01 – Permits: one row per project, plumbing and drain permits inside
 - [x] 2026-12-01 – Bigger buttons on phones; the News filters are 24 px tall

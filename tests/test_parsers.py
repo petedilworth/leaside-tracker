@@ -2836,6 +2836,8 @@ def test_permits_of_one_project_share_one_row(tmp_path):
     assert sorted(p[0] for p in project["p"]) == ["Building", "Drains", "Plumbing"]
     assert {p[3] for p in project["p"]} == {"25 194064 BLD", "25 194064 PLB", "25 194064 DRN"}
     assert topics.PERMIT_GROUPS[demolition["c"]] == "Demolitions" and "p" not in demolition
+    # The City gives no link to one application: each row carries the number to search for.
+    assert project["n"] == "25 194064" and demolition["n"] == "26 275692"
     # Nothing was dropped from the log to do this.
     assert conn.execute("SELECT COUNT(*) FROM items WHERE category = 'permit'").fetchone()[0] == 4
 
