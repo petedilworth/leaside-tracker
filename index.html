@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Leaside Tracker · Today</title>
+
+<style>
+  :root {
+    --bg:#f7f5f1; --fg:#1c1b19; --muted:#6f6a63; --faint:#736e66; --line:#e4e0d8;
+    --card:#fffdf9; --accent:#8a3b2a; --accent-soft:#f3e4df; --new:#2e6b47;
+    --s0:#2a78d6; --s1:#eb6834; --s2:#1baf7a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161513; --fg:#ebe7e0; --muted:#a19a90; --faint:#8f887e; --line:#2c2925;
+            --card:#1e1c19; --accent:#e0a08e; --accent-soft:#33241f; --new:#7fc39a;
+            --s0:#3987e5; --s1:#d95926; --s2:#199e70; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  a { color:inherit; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px 16px 96px; }
+  .wrap.wide { max-width:1100px; }
+  .top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap;
+         padding:6px 0 10px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .top .brand { font-weight:700; font-size:18px; letter-spacing:-0.01em; text-decoration:none; color:var(--fg); }
+  .top .brand small { font-weight:400; color:var(--muted); font-size:12.5px; margin-left:8px; }
+  .nav { display:flex; gap:4px; flex-wrap:wrap; }
+  .nav a { text-decoration:none; font-size:14px; color:var(--muted); padding:4px 10px; border-radius:999px; }
+  .nav a:hover { color:var(--fg); background:var(--accent-soft); }
+  .nav a[aria-current="page"] { color:var(--fg); background:var(--card); border:1px solid var(--line); }
+  /* Phones: the list of areas goes, and the eight pages sit in two even rows
+     of four, each tall enough to hit with a thumb. */
+  @media (max-width:560px) {
+    .top { padding:2px 0 8px; gap:4px; margin-bottom:14px; }
+    .top .brand small { display:none; }
+    .nav { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:2px; width:100%; }
+    .nav a { padding:0 2px; min-height:40px; display:flex; align-items:center; justify-content:center;
+             font-size:13px; border:1px solid transparent; }
+  }
+  .stamp { color:var(--muted); font-size:13.5px; margin:4px 0 18px; }
+  h1 { font-size:24px; margin:0 0 2px; letter-spacing:-0.01em; }
+  .sources { margin-top:36px; }
+  .sources h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);
+                margin:0 0 6px; }
+  .sources table { width:100%; border-collapse:collapse; font-size:13px; }
+  .sources th, .sources td { text-align:left; padding:6px 8px 6px 0; border-bottom:1px solid var(--line);
+                             vertical-align:top; }
+  .sources th { font-weight:600; color:var(--muted); font-size:12px; }
+  .sources .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .sources td:nth-child(5) { white-space:nowrap; }
+  .sources .pub { color:var(--muted); font-size:12px; }
+  .sources a { color:var(--accent); }
+  .sources .lic { font-size:12.5px; color:var(--muted); margin:8px 0 0; }
+  @media (max-width:560px) { .sources th:nth-child(5), .sources td:nth-child(5) { display:none; } }
+  .foot { margin-top:40px; font-size:12.5px; color:var(--faint); }
+  .foot a { color:var(--accent); }
+</style>
+<style>
+  .lead { font-size:14px; color:var(--muted); margin:0 0 16px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:0 0 22px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+          text-decoration:none; display:block; }
+  .tile:hover { border-color:var(--muted); }
+  .tile b { display:block; font-size:30px; line-height:1.05; font-weight:600; }
+  .tile .lbl { font-size:13px; color:var(--fg); margin-top:4px; }
+  .tile .note { font-size:12px; color:var(--muted); }
+  .tile .delta { font-size:12.5px; margin-top:6px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .tile .delta.up { color:#b3402e; } .tile .delta.down { color:#2f7d4f; }
+  @media (prefers-color-scheme: dark) { .tile .delta.up { color:#e08a78; } .tile .delta.down { color:#7fc39a; } }
+  section { margin:0 0 28px; }
+  section > h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);
+                 margin:0 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line);
+                 display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  section > h2 a { font-weight:400; text-transform:none; letter-spacing:0; font-size:13px; color:var(--accent); text-decoration:none; }
+  section > h2 a:hover { text-decoration:underline; }
+  ul.plain { list-style:none; margin:0; padding:0; }
+  ul.plain li { padding:8px 0; border-bottom:1px solid var(--line); }
+  ul.plain li:last-child { border-bottom:0; }
+  .t { font-weight:600; text-decoration:none; }
+  .t:hover { color:var(--accent); text-decoration:underline; }
+  .meta { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .meta .tag { display:inline-block; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; margin-right:4px; vertical-align:1px; }
+  .sum { font-size:13.5px; color:var(--muted); margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .events li { display:grid; grid-template-columns:72px 1fr; gap:10px; }
+  .events .d { font-weight:600; font-size:14px; line-height:1.3; }
+  .events .d small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:0 28px; }
+  @media (max-width:640px) { .cols { grid-template-columns:1fr; } }
+  .calls li { font-size:13.5px; padding:4px 0; }
+  .calls time { color:var(--faint); font-size:12px; margin-right:6px; white-space:nowrap; }
+  .calls .w { color:var(--muted); }
+  .calls .grp { font-weight:600; font-size:12px; color:var(--fg); margin-right:4px; }
+  .kinds { font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .empty { color:var(--muted); font-size:14px; padding:8px 0; }
+  .home { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .home p { margin:0; font-size:14px; color:var(--muted); }
+  .home ul.plain li { padding:6px 0; font-size:14px; }
+  .home .dist { color:var(--faint); font-size:12px; margin-left:6px; }
+  .lag { font-size:12.5px; color:var(--faint); margin:10px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="brand" href="index.html">Leaside Tracker<small>Leaside, Bennington, Rosedale, Moore Park, Davisville, Lawrence Park</small></a>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html" aria-current="page">Today</a>
+    <a href="news.html" >News</a>
+    <a href="calls.html" >Police</a>
+    <a href="permits.html" >Permits</a>
+    <a href="variances.html" >Variances</a>
+    <a href="restaurants.html" >Restaurants</a>
+    <a href="map.html" >Map</a>
+    <a href="trends.html" >Trends</a>
+  </nav>
+</header>
+
+<h1>This week in the neighbourhood</h1>
+<p class="lead">Since Sat, Dec 19. Collected <time data-ts="2026-12-26T14:13:42+00:00">2026-12-26T14:13</time>.
+  Everything here comes from the public sources named at the bottom.</p>
+
+<div class="tiles">
+
+  
+  <a class="tile" href="calls.html">
+    <b>56</b>
+    <span class="lbl">Police calls</span>
+    <span class="note">attended in your areas</span>
+    <span class="delta down">
+      -2 vs last week (58)</span>
+  </a>
+
+  
+  <a class="tile" href="permits.html?since=30">
+    <b>27</b>
+    <span class="lbl">Building permits</span>
+    <span class="note">new to the tracker</span>
+    <span class="delta ">
+      -2 vs last week (29)</span>
+  </a>
+
+  
+  <a class="tile" href="restaurants.html?since=30">
+    <b>5</b>
+    <span class="lbl">Restaurant inspections</span>
+    <span class="note">with something found</span>
+    <span class="delta down">
+      -3 vs last week (8)</span>
+  </a>
+
+  
+  <a class="tile" href="news.html?cat=media&amp;since=7">
+    <b>7</b>
+    <span class="lbl">Stories</span>
+    <span class="note">from local and city press</span>
+    <span class="delta ">
+      +5 vs last week (2)</span>
+  </a>
+
+</div>
+
+<section id="home-block" hidden>
+  <h2>Near home <a href="map.html">change home on the map</a></h2>
+  <div class="home">
+    <p id="home-sub"></p>
+    <ul class="plain" id="home-list"></ul>
+  </div>
+</section>
+
+<section>
+  <h2>Coming up <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--faint)">next 60 days, read from recent items</span></h2>
+  
+  <ul class="plain events">
+  
+    <li>
+      <div class="d" data-date="2026-12-26">12-26<small>17:15</small></div>
+      <div>
+        <a class="t" href="https://leasidegardens.com/2026/12/22/holiday-public-skating-schedule/" target="_blank" rel="noopener">Holiday Public Skating Schedule</a>
+        <div class="meta"><span class="tag">Leaside</span>Leaside Memorial Community Gardens</div>
+        <div class="sum">…turday all-ages public skating will proceed as scheduled on December 26th and January 2nd from 5:15PM to 7:15PM. We wish all skaters…</div>
+      </div>
+    </li>
+  
+    <li>
+      <div class="d" data-date="2026-12-31">12-31</div>
+      <div>
+        <a class="t" href="https://bayview-news.com/2026/11/bayview-biz-a-flurry-of-news-new-faces-festive-places.html/" target="_blank" rel="noopener">BAYVIEW BIZ: A flurry of news, new faces &amp; festive places</a>
+        <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog</div>
+        <div class="sum">…e market opened on November 21 and will remain open through December 31. Photos with Santa at Bayview Vision Santa will be making a…</div>
+      </div>
+    </li>
+  
+    <li>
+      <div class="d" data-date="2026-12-31">12-31</div>
+      <div>
+        <a class="t" href="https://bayview-news.com/2026/12/leaside-residents-association-shares-year-end-update.html/" target="_blank" rel="noopener">Leaside Residents Association shares year-end update</a>
+        <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog</div>
+        <div class="sum">…expenses. Annual memberships for 2027 are $35, or $30 until December 31, 2026. Join or renew here. Source: Leas……</div>
+      </div>
+    </li>
+  
+    <li>
+      <div class="d" data-date="2027-01-06">01-06<small>10:00</small></div>
+      <div>
+        <a class="t" href="https://secure.toronto.ca/nm/api/individual/notice/8107.do" target="_blank" rel="noopener">Notice of Public Meeting - Request to amend the Zoning By-law - 2-90 Bloor Street East</a>
+        <div class="meta"><span class="tag">South Rosedale</span>City of Toronto public notices (City Clerk)</div>
+        <div class="sum">…-90 Bloor Street East Applicant: Urban Strategies Inc Date: January 6, 2027 Time: 10:00 a.m., or as soon as possible thereafter Place:…</div>
+      </div>
+    </li>
+  
+  </ul>
+  
+</section>
+
+<section>
+  <h2>Stories <a href="news.html?cat=media&amp;since=30">all local news</a></h2>
+  
+  <ul class="plain">
+  
+    <li>
+      <a class="t" href="https://bayview-news.com/2026/12/warm-holiday-wishes-from-the-south-bayview-bulldog.html/" target="_blank" rel="noopener">Warm holiday wishes from the South Bayview Bulldog</a>
+      <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog &middot; <time data-ts="2026-12-24T20:00:36+00:00">2026-12-24</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://leasidegardens.com/2026/12/22/holiday-public-skating-schedule/" target="_blank" rel="noopener">Holiday Public Skating Schedule</a>
+      <div class="meta"><span class="tag">Leaside</span>Leaside Memorial Community Gardens &middot; <time data-ts="2026-12-22T19:40:16+00:00">2026-12-22</time></div>
+      <div class="sum">The following changes to our public skating schedule will take effect Tuesday, December 22nd through Saturday, January 2nd:Tuesday 11am adult public skating is cancelled on December 22nd and 29th. It will resume its normal schedule on Tuesday, January 5th. Thursday 11am adult public skating is cancelled on December 24th and 31st. It will resume its normal schedule on Thursday, January 7th. Saturday all-ages public skating will proceed as scheduled on December 26th and January 2nd from 5:15PM to 7:15PM. We wish all skaters a wonderful holiday season and the happiest of new years!</div>
+    </li>
+  
+    <li>
+      <a class="t" href="https://bayview-news.com/2026/12/bayview-biz-bello-and-manos-open-their-doors.html/" target="_blank" rel="noopener">BAYVIEW BIZ: Bello! and Manos open their doors</a>
+      <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog &middot; <time data-ts="2026-12-22T19:06:55+00:00">2026-12-22</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://news.google.com/rss/articles/CBMikgFBVV95cUxNOTJVRU04NHpTOFdxWERHOWc2Q1NlTWtPNVZ2aXFuaGJpNldfUkg5UXdMbVJHakc3MUNveUl4OEtEYkRkZlBKaVBCc2cwbjh3UWQzYTNkbE0tcms3TEIxcEdnZ3dmbDF5NnM2Wnc5aF9WcjE5SFYtT2J4Tl93WUdHcjlXNzF3SHgtQ0hEZTRyQVhCUQ?oc=5" target="_blank" rel="noopener">Gairloch, Harlo break ground on new rental property - REMI Network (reminetwork.com)</a>
+      <div class="meta"><span class="tag">Leaside</span>Leaside in the news (Google News) &middot; <time data-ts="2026-12-22T00:01:53+00:00">2026-12-22</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://news.google.com/rss/articles/CBMikgFBVV95cUxOUkdVXzJ1VDVlRDdtdi1mSDBpbFRfY0paODlGUzl5QWU5VFJ0QmhGaUFGOXBVNEl5VTMzZlJjb01WSHEyejVaS3dFcTZaVDR3QUV5ZmZYYU81UDk0bkxOaFhiMmdmclVVdlRqNDhyUFRZUHFFUktWQ0dvN011NV9WazBpWDg4SE1lVi1oZ3dQUldtZw?oc=5" target="_blank" rel="noopener">Gairloch, Harlo break ground on 46-storey Toronto purpose-built rental (renx.ca)</a>
+      <div class="meta"><span class="tag">Leaside</span>Leaside in the news (Google News) &middot; <time data-ts="2026-12-21T17:12:48+00:00">2026-12-21</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://secure.toronto.ca/nm/api/individual/notice/8130.do" target="_blank" rel="noopener">Notice of Passing of Interim Control By-law 61-2027</a>
+      <div class="meta"><span class="tag">Leaside</span>City of Toronto public notices (City Clerk) &middot; <time data-ts="2026-12-21T05:00:00+00:00">2026-12-21</time></div>
+      <div class="sum">NOTICE OF PASSING OF INTERIM CONTROL BY-LAW 61-2027 (Under the Planning Act) TAKE NOTICE that the City of Toronto passed Interim Control By-law 61-2027 on the December 10, 2026, with respect to lands in the City of Toronto. A copy of the By-law and; an explanation of the purpose and effect of the By-law, are attached. In lieu of a key map, the Interim Control By-law applies to the following zones within the City of Toronto: E and EO Zones in Zoning By-law 569-2013; I1, I2, I3 and IC Districts in Former City of Toronto By-law 438-86; IC District in Former City of Toronto By-law 1994-806 (Railway Lands Central); M1, BC, and MC2 Zones in Former Borough of East York Zoning By-Law 1916 (Town of Leaside); MCI and HPI Zones in Former Borough of East York By-Law 6752 (Township of East York); BE, PE, CE and SI Zones in Former City of York By-law 1-83; M1, M2, M3, MC, and MO Zones in Former City of North York By-law 7625; IC.1, IC.2 and IC.3 Zones in Former Etobicoke Zoning Code; BP Zone in Former City of Scarborough Morningside Heights By-law; M Zone in Former City of Scarborough Rouge Community By-law 15907; and M, MG, MS. ME and E Zones in Former City of Scarborough Employment Districts Zoning By-Law Number 24982. Toronto City Council has the authority to extend the period during which the Interim Control By-law will be in effect to a total period not</div>
+    </li>
+  
+    <li>
+      <a class="t" href="https://bayview-news.com/2026/12/leaside-residents-association-shares-year-end-update.html/" target="_blank" rel="noopener">Leaside Residents Association shares year-end update</a>
+      <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog &middot; <time data-ts="2026-12-18T18:52:25+00:00">2026-12-18</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://secure.toronto.ca/nm/api/individual/notice/8110.do" target="_blank" rel="noopener">Notice of Intention to Designate - 43 Kimbark Boulevard</a>
+      <div class="meta"><span class="tag">Lawrence Park</span>City of Toronto public notices (City Clerk) &middot; <time data-ts="2026-12-15T05:00:00+00:00">2026-12-15</time></div>
+      <div class="sum">IN THE MATTER OF THE ONTARIO HERITAGE ACT R.S.O. 1990, CHAPTER O.18 AND CITY OF TORONTO, PROVINCE OF ONTARIO 43 KIMBARK BOULEVARD NOTICE OF INTENTION TO DESIGNATE THE PROPERTY TAKE NOTICE that Council for the City of Toronto intends to designate the property, including the lands, buildings and structures thereon known municipally as 43 Kimbark Boulevard under Part IV, Section 29 of the Ontario Heritage Act, R.S.O. 1990, c.O.18, as amended, as a property of cultural heritage value or interest. Reasons for Designation The property at 43 Kimbark Boulevard is worthy of designation under Part IV, Section 29 of the Ontario Heritage Act for its cultural heritage value, and meets Ontario Regulation 9/06, the provincial criteria prescribed for municipal designation, under the categories of design/physical, historical/associative, and contextual value. Description The property at 43 Kimbark Boulevard is located in the Lawrence Park South neighbourhood, southwest of the intersection of Avenue</div>
+    </li>
+  
+    <li>
+      <a class="t" href="https://bayview-news.com/2026/12/new-pedestrian-crossing-activated-at-bayview-sutherland.html/" target="_blank" rel="noopener">New pedestrian crossing activated at Bayview &amp; Sutherland</a>
+      <div class="meta"><span class="tag">Leaside</span>The South Bayview Bulldog &middot; <time data-ts="2026-12-14T23:16:02+00:00">2026-12-14</time></div>
+      
+    </li>
+  
+    <li>
+      <a class="t" href="https://leasideresidents.ca/we-need-your-support-december-2026-updates/" target="_blank" rel="noopener">We need your support – December 2026 updates</a>
+      <div class="meta"><span class="tag">Leaside</span>Leaside Residents Association &middot; <time data-ts="2026-12-14T22:37:53+00:00">2026-12-14</time></div>
+      <div class="sum">The Leaside Residents Association is active in a number of areas aimed at ensuring the livability of Leaside for all residents. Developments that we are actively engaged in include: The redesignation of 105–109 Vanderhoof and 10 Brentcliffe from Core Employment Areas to Mixed Use Areas. The 7-storey development at 922 Millwood. The proposed Schlegel Village complex at 175 Brentcliffe The increased density permissions and requirements mandated by the Province</div>
+    </li>
+  
+  </ul>
+  
+</section>
+
+<div class="cols">
+<section>
+  <h2>Police calls <a href="calls.html">all calls</a> <a href="map.html?layers=calls&amp;since=7">on the map</a></h2>
+  
+  <p class="kinds">56 this week: Accidents 7, Disorder 15, Driving crime 6, Violent crime 7, Theft 9, Break-ins 10, Other 2.
+    29 ignored calls, such as ambulance assists and welfare checks, left out.</p>
+  <ul class="plain calls">
+  
+    
+    <li><time data-ts="2026-12-25T19:58:20+00:00">12-25T19:58</time><b class="grp">Break and enter</b> Break &amp; Enter In Progress <span class="w">near LAWRENCE AVE W</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T19:38:57+00:00">12-25T19:38</time><b class="grp">Disorder</b> Disorderlies <span class="w">near LAWRENCE AVE W - DU MAURIER BLVD</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T18:51:28+00:00">12-25T18:51</time><b class="grp">Break and enter</b> Break &amp; Enter In Progress <span class="w">near LAWRENCE AVE W</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T18:25:45+00:00">12-25T18:25</time><b class="grp">Theft/robbery</b> Fraud <span class="w">near YONGE ST - LN W YONGE S YORKVILLE</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T18:23:09+00:00">12-25T18:23</time><b class="grp">Assault</b> <span class="w">near DUNFIELD AVE - LILLIAN ST</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T14:59:07+00:00">12-25T14:59</time><b class="grp">Assault</b> Assault Just Occurred <span class="w">near LAWRENCE AVE E - CARDINAL PL</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T13:58:47+00:00">12-25T13:58</time><b class="grp">Disorder</b> Disorderlies <span class="w">near WANLESS AVE - BEDFORD PARK AVE</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T05:02:17+00:00">12-25T05:02</time><b class="grp">Disorder</b> Disorderlies <span class="w">near AL GREEN LANE - PAILTON CRES</span></li>
+  
+    
+    <li><time data-ts="2026-12-25T02:23:41+00:00">12-25T02:23</time><b class="grp">Theft of a vehicle</b> Theft Of Vehicle <span class="w">near BELSIZE DR - MANOR RD E</span></li>
+  
+    
+    <li><time data-ts="2026-12-24T19:44:55+00:00">12-24T19:44</time><b class="grp">Collision</b> Property Damage Collision <span class="w">near DON VALLEY BRICK WORKS TRL - HEPC</span></li>
+  
+    
+    <li><time data-ts="2026-12-24T18:53:03+00:00">12-24T18:53</time><b class="grp">Assault</b> Assault Just Occurred <span class="w">near YONGE ST - EGLINTON AVE E</span></li>
+  
+    
+    <li><time data-ts="2026-12-24T18:12:52+00:00">12-24T18:12</time><b class="grp">Disorder</b> Disorderlies <span class="w">near EGLINTON AVE W - ROEHAMPTON AVE</span></li>
+  
+  </ul>
+  <p class="meta"><a href="calls.html?since=7" style="color:var(--accent)">All 56 this week &rarr;</a></p>
+  
+</section>
+
+<section>
+  <h2>Being built <a href="permits.html">all permits</a></h2>
+  
+  <ul class="plain">
+  
+    <li><span class="t">New Building: 170 Merton St</span><div class="sum">Applications to construct a 36-storey mixed-use rental building, with 399 dwelling units and 3 levels of underground parking garage.See also 25 129096 STE 12 SA · Estimated $140.0M · 399 new units · Vacant → Mixed Use · Mixed Use/Res w Non Res · Status: Application Acceptable · Applied 21 Dec 2026 · Permit 26 285693 BLD</div></li>
+  
+    <li><span class="t">Inside and Outside Drains: 170 Merton St</span><div class="sum">Drain - Applications to construct a 36-storey mixed-use rental building, with 399 dwelling units and 3 levels of underground parking garage.See also 25 129096 STE 12 SA · Estimated $900K · Vacant → Mixed Use · Mixed Use/Res w Non Res · Drain and Site Service · Status: Application Acceptable · Applied 21 Dec 2026 · Permit 26 285693 STS</div></li>
+  
+    <li><span class="t">Deck: 48 Heath St E</span><div class="sum">Proposal to replace degrading balcony and patio. · Estimated $180K · SFD - Detached · Small Residential Projects · Status: Not Started - Express · Applied 17 Dec 2026 · Permit 26 284724 BLD</div></li>
+  
+    <li><span class="t">Interior Alterations: 2 St Clair Ave E</span><div class="sum">Proposed interior fit up of existing suite # 1204 · Estimated $100K · Office · Building Additions/Alterations · Status: Not Started - Express · Applied 23 Dec 2026 · Permit 26 286878 BLD</div></li>
+  
+    <li><span class="t">Interior Alterations: 2 St Clair Ave E</span><div class="sum">Proposal for retail area for Dollarama Store - Interior Fit Up (Phase 2) · Estimated $90K · Retail Store · Building Additions/Alterations · Status: Not Started - Express · Applied 22 Dec 2026 · Permit 26 286199 BLD</div></li>
+  
+    <li><span class="t">Accessory Building(s): 132 Glenvale Blvd</span><div class="sum">Proposal to construct a gazebo in the rear yard for personal use. · Estimated $20K · SFD - Semi-Detached · Small Residential Projects · Status: Not Started - Express · Applied 23 Dec 2026 · Permit 26 286518 BLD</div></li>
+  
+    <li><span class="t">Interior Alterations: 7 Jackes Ave</span><div class="sum">Proposal for interior alterations to add convenience ramps at the recreation and parking levels · Estimated $15K · Apartment Building · Building Additions/Alterations · Status: Application Acceptable · Applied 17 Dec 2026 · Permit 26 284415 BLD</div></li>
+  
+    <li><span class="t">Accessory Building(s): 118 Forman Ave</span><div class="sum">Proposal to construct a one-storey ancillary building (garden shed) in the rear yard of the property. · Estimated $10K · SFD - Detached · Small Residential Projects · Status: Application On Hold · Applied 23 Dec 2026 · Permit 26 286728 BLD</div></li>
+  
+  </ul>
+  <p class="meta">27 permits were new this week; these are the largest.</p>
+  
+
+  <h2 style="margin-top:22px">Eating out <a href="restaurants.html">all inspections</a></h2>
+  
+  <ul class="plain">
+  
+    <li><span class="t">Pass with 1 infraction: TIM HORTONS</span><div class="meta"><time data-ts="2026-12-24T00:00:00+00:00">2026-12-24</time></div><div class="sum">381 Mount Pleasant Rd M4S 2L5 · Infractions: 1 minor · FOOD PREMISE NOT MAINTAINED WITH CLEAN FLOORS IN FOOD-HANDLING ROOM - SEC. 7(1)(G)</div></li>
+  
+    <li><span class="t">Pass with 1 infraction: Mamma&#39;s Pizza</span><div class="meta"><time data-ts="2026-12-24T00:00:00+00:00">2026-12-24</time></div><div class="sum">807 Yonge St M4W 2G9 · Infractions: 1 minor · FOOD PREMISE NOT MAINTAINED WITH FOOD HANDLING ROOM IN SANITARY CONDITION - SEC. 7(1)(E)</div></li>
+  
+    <li><span class="t">Pass with 2 infractions: MONKEY SUSHI</span><div class="meta"><time data-ts="2026-12-24T00:00:00+00:00">2026-12-24</time></div><div class="sum">901 Yonge St M4W 2H2 · Infractions: 2 minor · FOOD PREMISE NOT MAINTAINED WITH FOOD HANDLING ROOM IN SANITARY CONDITION - SEC. 7(1)(E); Use racks not of readily cleanable design - Sec. 31</div></li>
+  
+    <li><span class="t">Pass with 1 infraction: QUAIL &amp; FIRKIN</span><div class="meta"><time data-ts="2026-12-21T00:00:00+00:00">2026-12-21</time></div><div class="sum">1055 Yonge St Ptof M4W 2L2 · Infractions: 1 minor · FOOD PREMISE NOT MAINTAINED WITH FOOD HANDLING ROOM IN SANITARY CONDITION - SEC. 7(1)(E)</div></li>
+  
+    <li><span class="t">Pass with 1 infraction: GREEN PRESS</span><div class="meta"><time data-ts="2026-12-17T00:00:00+00:00">2026-12-17</time></div><div class="sum">2 Bloor St E M4W 1A8 · Infractions: 1 minor · FOOD PREMISE NOT MAINTAINED WITH FOOD HANDLING ROOM IN SANITARY CONDITION - SEC. 7(1)(E)</div></li>
+  
+    <li><span class="t">Pass with 1 infraction: THE FAIRWAY</span><div class="meta"><time data-ts="2026-12-16T00:00:00+00:00">2026-12-16</time></div><div class="sum">1660 Bayview Ave M4G 3C2 · Infractions: 1 minor · Fail to protect against entry of pests - Sec. 13(1)</div></li>
+  
+    <li><span class="t">Pass with 1 infraction: PHEBE&#39;S ZEE GRILL</span><div class="meta"><time data-ts="2026-12-16T00:00:00+00:00">2026-12-16</time></div><div class="sum">641 Mount Pleasant Rd M4S 2M9 · Infractions: 1 minor · FAIL TO ENSURE EQUIPMENT SURFACE SANITIZED AS NECESSARY - SEC. 22</div></li>
+  
+    <li><span class="t">Pass with 2 infractions: WILD CHICORY</span><div class="meta"><time data-ts="2026-12-15T00:00:00+00:00">2026-12-15</time></div><div class="sum">525 Mount Pleasant Rd M4S 2M4 · Infractions: 1 significant, 1 minor · USE UTENSILS NOT IN GOOD REPAIR - SEC. 8(1)(B); FAIL TO ENSURE EQUIPMENT SURFACE SANITIZED AS NECESSARY - SEC. 22</div></li>
+  
+  </ul>
+  
+</section>
+</div>
+
+<p class="lag">Reported crime and collisions arrive months late: the newest crime record is from 2026-09-30
+  and the newest collision from 2026-11-30. They are on the <a href="map.html">map</a> and in the
+  <a href="trends.html">trends</a>, not here.</p>
+
+
+<section class="sources" id="sources" aria-labelledby="sources-h">
+  <h2 id="sources-h">Where this data comes from</h2>
+  
+  <table>
+    <tr><th>Source</th><th>Provides</th><th>Terms</th><th class="num">Records</th><th>Newest</th></tr>
+    
+    <tr>
+      <td><a href="https://open.toronto.ca/dataset/building-permits-active-permits/" target="_blank" rel="noopener">Building permits (active)</a>
+        <br><span class="pub">City of Toronto, Toronto Building</span></td>
+      <td>Building permits</td>
+      <td><a href="https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/" target="_blank" rel="noopener">Open Government Licence – Toronto</a></td>
+      <td class="num">7,926</td>
+      <td>2026-12-23</td>
+    </tr>
+    
+    <tr>
+      <td><a href="http://bayviewleasidebia.com/" target="_blank" rel="noopener">Bayview-Leaside Business Improvement Area</a>
+        </td>
+      <td>Business news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">10</td>
+      <td>2026-09-02</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://leasidebusinesspark.com/" target="_blank" rel="noopener">Leaside Business Park Association</a>
+        </td>
+      <td>Business news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">7</td>
+      <td>2026-11-25</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://secure.toronto.ca/nm/notices/current.do" target="_blank" rel="noopener">City of Toronto public notices (City Clerk)</a>
+        <br><span class="pub">City of Toronto, City Clerk&#39;s Office</span></td>
+      <td>City notices</td>
+      <td><a href="https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/" target="_blank" rel="noopener">Open Government Licence – Toronto</a></td>
+      <td class="num">167</td>
+      <td>2026-12-21</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://open.toronto.ca/dataset/motor-vehicle-collisions-involving-killed-or-seriously-injured-persons/" target="_blank" rel="noopener">Motor vehicle collisions involving killed or seriously injured persons (KSI)</a>
+        <br><span class="pub">Toronto Police Service, published on City of Toronto Open Data</span></td>
+      <td>Collisions</td>
+      <td><a href="https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/" target="_blank" rel="noopener">Open Government Licence – Toronto</a></td>
+      <td class="num">140</td>
+      <td>2026-11-30</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://data.tps.ca/" target="_blank" rel="noopener">TPS Traffic Collisions (ASR-T-TBL-001)</a>
+        <br><span class="pub">Toronto Police Service, Public Safety Data Portal</span></td>
+      <td>Collisions</td>
+      <td><a href="https://www.tps.ca/data-maps/resources/licence/" target="_blank" rel="noopener">Open Government Licence – Ontario</a></td>
+      <td class="num">2,204</td>
+      <td>2026-09-30</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://leasidegardens.com/" target="_blank" rel="noopener">Leaside Memorial Community Gardens</a>
+        </td>
+      <td>Community news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">12</td>
+      <td>2026-12-22</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://news.google.com/search?q=Leaside%20Toronto" target="_blank" rel="noopener">Leaside in the news (Google News)</a>
+        <br><span class="pub">Google News (stories from each outlet named)</span></td>
+      <td>Local news</td>
+      <td><a href="https://news.google.com/" target="_blank" rel="noopener">Found through Google News</a></td>
+      <td class="num">222</td>
+      <td>2026-12-22</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://bayview-news.com/" target="_blank" rel="noopener">The South Bayview Bulldog</a>
+        </td>
+      <td>Local news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">34</td>
+      <td>2026-12-24</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://fontra.com/" target="_blank" rel="noopener">Federation of North Toronto Residents&#39; Associations</a>
+        </td>
+      <td>Planning</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">11</td>
+      <td>2026-11-26</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://c4s.torontopolice.on.ca/" target="_blank" rel="noopener">Toronto Police calls for service (live map)</a>
+        <br><span class="pub">Toronto Police Service, calls for service map</span></td>
+      <td>Police calls</td>
+      <td><a href="https://www.tps.ca/data-maps/resources/terms-use/" target="_blank" rel="noopener">Toronto Police Service terms of use</a></td>
+      <td class="num">831</td>
+      <td>2026-12-25</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://news.google.com/search?q=%22Toronto%20police%22%20Leaside" target="_blank" rel="noopener">Police news about your areas (press coverage via Google News)</a>
+        <br><span class="pub">Google News (stories from each outlet named)</span></td>
+      <td>Police news</td>
+      <td><a href="https://news.google.com/" target="_blank" rel="noopener">Found through Google News</a></td>
+      <td class="num">229</td>
+      <td>2026-11-27</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://data.tps.ca/" target="_blank" rel="noopener">Toronto Police reported crime</a>
+        <br><span class="pub">Toronto Police Service, Public Safety Data Portal</span></td>
+      <td>Reported crime</td>
+      <td><a href="https://www.tps.ca/data-maps/resources/licence/" target="_blank" rel="noopener">Open Government Licence – Ontario</a></td>
+      <td class="num">8,454</td>
+      <td>2026-09-30</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://leasideresidents.ca/" target="_blank" rel="noopener">Leaside Residents Association</a>
+        </td>
+      <td>Residents&#39; association news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">12</td>
+      <td>2026-12-14</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://moorepark.org/" target="_blank" rel="noopener">Moore Park Residents Association</a>
+        </td>
+      <td>Residents&#39; association news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">9</td>
+      <td>2026-09-28</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://sedratoronto.ca/" target="_blank" rel="noopener">South Eglinton Davisville Residents&#39; Association (SEDRA)</a>
+        </td>
+      <td>Residents&#39; association news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">10</td>
+      <td>2026-10-22</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://southrosedale.org/" target="_blank" rel="noopener">South Rosedale Residents&#39; Association</a>
+        </td>
+      <td>Residents&#39; association news</td>
+      <td>Copyright of each publisher</td>
+      <td class="num">10</td>
+      <td>2025-11-20</td>
+    </tr>
+    
+    <tr>
+      <td><a href="https://www.toronto.ca/dinesafe" target="_blank" rel="noopener">DineSafe restaurant inspections</a>
+        <br><span class="pub">City of Toronto, Toronto Public Health</span></td>
+      <td>Restaurant inspections</td>
+      <td><a href="https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/" target="_blank" rel="noopener">Open Government Licence – Toronto</a></td>
+      <td class="num">1,569</td>
+      <td>2026-12-24</td>
+    </tr>
+    
+  </table>
+  
+  <p class="lic">Headlines and short excerpts belong to their publishers. Each item links to the original.</p>
+  
+  <p class="lic">Contains information licensed under the Open Government Licence – Toronto. <a href="https://www.toronto.ca/city-government/data-research-maps/open-data/open-data-licence/" target="_blank" rel="noopener">The licence</a>.</p>
+  
+  <p class="lic">Headlines found through Google News belong to the outlet named in brackets after each one. <a href="https://news.google.com/" target="_blank" rel="noopener">The licence</a>.</p>
+  
+  <p class="lic">Police calls come from the Toronto Police Service&#39;s public map. The police describe this as preliminary information that may not have been verified, and call types may change after investigation. <a href="https://www.tps.ca/data-maps/resources/terms-use/" target="_blank" rel="noopener">The licence</a>.</p>
+  
+  <p class="lic">Contains information licensed under the Open Government Licence – Ontario. <a href="https://www.tps.ca/data-maps/resources/licence/" target="_blank" rel="noopener">The licence</a>.</p>
+  
+  <p class="lic">This site is independent. It is not affiliated with, or endorsed by, the City of Toronto, the Toronto Police Service or any other publisher listed here.</p>
+  
+</section>
+
+<p class="foot">Nothing collected is ever deleted. The complete log and its downloads are on the <a href="news.html#log">News page</a>.<br>
+Page generated 2026-12-26T14:14 UTC by code f8e046a · dated 2026-12-01 · 25 days old.</p>
+</div>
+
+<script id="near" type="application/json">[["186f8c466085125fc96773a2d78c2743a64363cc","police_call","Break & Enter In Progress near LAWRENCE AVE W","2026-12-25",43.72482,-79.40358,"Lawrence Park",""],["00984dd81e035b6bf0fbbbaa2ea8263440614435","police_call","Disorderlies near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-25",43.72568,-79.40234,"Lawrence Park",""],["f2a370ce277de399cac74308877b1f159fc421f2","police_call","Break & Enter In Progress near LAWRENCE AVE W","2026-12-25",43.72482,-79.40358,"Lawrence Park",""],["14f0667014cb2009d54e56fbcbc5993e11510d66","police_call","Fraud near YONGE ST - LN W YONGE S YORKVILLE","2026-12-25",43.67216,-79.38755,"North Rosedale",""],["6de5bd8a6dde76015521bb5854e6ee6cc95a05db","police_call","Assault near DUNFIELD AVE - LILLIAN ST","2026-12-25",43.7076,-79.39413,"Davisville",""],["d7ee248623f34d85b187ac61f4cd1653710eb1ae","police_call","Assault Just Occurred near LAWRENCE AVE E - CARDINAL PL","2026-12-25",43.72583,-79.39881,"Lawrence Park",""],["d08c9688480bcd3c131cfef988e557856981f008","police_call","Disorderlies near WANLESS AVE - BEDFORD PARK AVE","2026-12-25",43.72745,-79.40282,"Lawrence Park",""],["fe1480daa74f8d8de4cbbd1fc311ab5618f36283","police_call","Disorderlies near AL GREEN LANE - PAILTON CRES","2026-12-25",43.69862,-79.39048,"Davisville",""],["8be59400c7850b3aec0add97e80915ddaca5a166","police_call","Theft Of Vehicle near BELSIZE DR - MANOR RD E","2026-12-25",43.70694,-79.37562,"Leaside",""],["9eb3979f28fbcffb6c78ff60acb0dd8dbeddf96e","police_call","Property Damage Collision near DON VALLEY BRICK WORKS TRL - HEPC","2026-12-24",43.68421,-79.36888,"North Rosedale",""],["ccbcad0b134f582753ee1d362d17577dac46d0b3","police_call","Assault Just Occurred near YONGE ST - EGLINTON AVE E","2026-12-24",43.70674,-79.39831,"Davisville",""],["caaea05c5942704f86192ce20ab445f142b43d3f","police_call","Disorderlies near EGLINTON AVE W - ROEHAMPTON AVE","2026-12-24",43.70674,-79.39831,"Davisville",""],["0d1c49e75f39c9a219ba34f0013af928c4f4544c","police_call","Impaired Driver near GOLFDALE RD - MELROSE AVE","2026-12-24",43.73293,-79.40424,"Lawrence Park",""],["aea06045bfd181bfc9fc2fd9fee41506101f1aaf","police_call","Sound Of Gunshots near LN W YONGE N RAMSDEN PARK - RAMSDEN PARK TRL","2026-12-24",43.67737,-79.3897,"North Rosedale",""],["52d3c6ae6a24a7c71ef475378516635d907b00a1","police_call","Personal Injury Collision near BAYVIEW AVE - BAYVIEW S BLOOR E RAMP","2026-12-24",43.67535,-79.3688,"South Rosedale",""],["47bbd01a0a375991803059964b965cfa5637349f","police_call","Personal Injury Collision near BAYVIEW AVE - BAYVIEW S BLOOR E RAMP","2026-12-24",43.67535,-79.3688,"South Rosedale",""],["6f9fc10fc55c725d4768d138485ee1ca5237c200","police_call","Property Damage Collision near CHURCH ST - FRICHOT AVE","2026-12-24",43.67287,-79.38784,"North Rosedale",""],["c2637f18ad19cf60cae2b0fb48c66e3b925d1b7f","inspection","Pass with 1 infraction: TIM HORTONS","2026-12-24",43.69844,-79.38627,"Davisville",""],["efe8d2cf99bf66c69ec7ec1abcbdc3faa9d940e2","inspection","Pass with 1 infraction: Mamma's Pizza","2026-12-24",43.67228,-79.38733,"North Rosedale",""],["3d4fa63dbb3daa3fa395b576256f7a778ceb4a04","inspection","Pass with 2 infractions: MONKEY SUSHI","2026-12-24",43.67478,-79.38825,"North Rosedale",""],["0502d8fa8e3f4195ba04a655d178e1ff0fdf5901","police_call","Dispute near SOUDAN AVE - EGLINTON AVE W","2026-12-23",43.70674,-79.39831,"Davisville",""],["931ede871d88ea72020159367ef12b724cebadb7","police_call","Break & Enter near YONGE ST - LN W YONGE N CUMBERLAND","2026-12-23",43.67128,-79.38719,"North Rosedale",""],["4421c7ea35353c55d20763d5c71f53b43b6bb32e","police_call","Dispute near SOUDAN AVE - EGLINTON AVE W","2026-12-23",43.70674,-79.39831,"Davisville",""],["26e62f1dd9a0af47cbc43225837237275e343c50","police_call","Fraud near YONGE ST - DEER PARK CRES","2026-12-23",43.68817,-79.39413,"North Rosedale",""],["59d70d3857241f22a54210c12c95a28bfa2584b9","police_call","Shooting near EGLINTON AVE W - ROEHAMPTON AVE","2026-12-23",43.70674,-79.39831,"Davisville",""],["fa4d128b671b71ab1dc320a3b0404e9ad20ae86a","police_call","Disorderlies near BROWNLOW AVE - MOUNT PLEASANT RD","2026-12-23",43.70842,-79.39016,"Davisville",""],["d130c6ecea0d985bd07c98ede62a1e6b6777e391","police_call","Theft Just Occurred near LN 1 E YONGE S PLEASANT - LN 2 E YONGE S PLEASANT","2026-12-23",43.68712,-79.39369,"Moore Park",""],["79a866ce13e3d5059fd845a20af3f55938a633b1","police_call","Prowler On Location near PARK RD - ROSEDALE RD","2026-12-23",43.67519,-79.38268,"South Rosedale",""],["43410d33ad3047de9269abdd38d1f83928ba6366","police_call","Break & Enter near LN W YONGE S FARNHAM - WOODLAWN AVE W","2026-12-22",43.68503,-79.39283,"North Rosedale",""],["3a1e382cdc544951894a8511187c509b6323138d","police_call","Property Damage Collision near SOUDAN AVE - EGLINTON AVE E","2026-12-22",43.70474,-79.39594,"Davisville",""],["44a6d1ce0026ba4b0c403284997cd41bfb0e6438","police_call","Assault Just Occurred near INGLEWOOD DR - ST CLAIR AVE E","2026-12-22",43.69102,-79.37499,"North Rosedale",""],["33e49b8f4a4877812769f796041b7bfe832c860a","police_call","Disorderlies near CRAIGHURST AVE - LYTTON BLVD","2026-12-22",43.7164,-79.4004,"Davisville",""],["973c359b71a85173551a1773fc85033b620c0707","police_call","Assault Just Occurred near YONGE ST - BLOOR ST E","2026-12-22",43.67023,-79.38676,"North Rosedale",""],["c12957da9a91d7b001cc4d70ccb75aaff4c00dfe","police_call","Theft near YONGE ST - PARK RD","2026-12-22",43.67023,-79.38676,"North Rosedale",""],["ed5c46acb9674850746aee49072a1bd897e98d6d","police_call","Theft Just Occurred near MERTON ST - BALLIOL ST","2026-12-22",43.69817,-79.38647,"Davisville",""],["884cdc482aead84ff0f09091c6c323ce0a6e3fc5","police_call","Impaired Driver near MOUNT PLEASANT RD - DAVISVILLE AVE","2026-12-22",43.70037,-79.38672,"Davisville",""],["3c69847d727b950a7dd4d1e6be031d195f75121b","police_call","Robbery near SUTHERLAND DR - RANDOLPH RD","2026-12-22",43.70309,-79.36321,"Leaside",""],["7b110ca514204fe56758a9252482b36806939e4d","police_call","Break & Enter near EGLINTON AVE W - ROEHAMPTON AVE","2026-12-21",43.70674,-79.39831,"Davisville",""],["3dc818009b87afa31245fc43c2e82f5d4957c3d9","police_call","Break & Enter near EGLINTON AVE W - ROEHAMPTON AVE","2026-12-21",43.70674,-79.39831,"Davisville",""],["1b1533c0aa3f930afb79833c5f3f6df14b69d7d0","police_call","Break & Enter near CHURCH ST - FRICHOT AVE","2026-12-21",43.67287,-79.38784,"North Rosedale",""],["9b0cf7ae7c34c063dc222df66f120c4d0580c571","police_call","Break & Enter near WALLY CROUTER WALKWAY - HEATH ST E","2026-12-21",43.69,-79.39486,"North Rosedale",""],["32af11873237145128a04a9536ea460f4301598b","police_call","Disorderlies near SHELDRAKE BLVD - CRAIGHURST AVE","2026-12-21",43.71549,-79.40021,"Davisville",""],["3122f3eb73a07f0aa66811b4207a3558851843da","police_call","Property Damage Collision near LAWRENCE AVE E - ST EDMUND'S DR","2026-12-21",43.72541,-79.40071,"Lawrence Park",""],["d09bf5f4949658006560370073389a44d4b6b9b8","police_call","Break & Enter near REDPATH AVE - SERVINGTON CRES","2026-12-21",43.70387,-79.39072,"Davisville",""],["7ed5e9018aed41bb9dbadbc274f114e530df630b","inspection","Pass with 1 infraction: QUAIL & FIRKIN","2026-12-21",43.67851,-79.38978,"North Rosedale",""],["ba05cdf3723fc9c16198af5ebdfb339bf745d930","police_call","Disorderlies near YONGE ST - DEER PARK CRES","2026-12-20",43.68817,-79.39413,"North Rosedale",""],["2e43d60a13da8d77481625c5be6259e0e41621e2","police_call","Theft Just Occurred near ST CLEMENTS AVE - SHERWOOD AVE","2026-12-20",43.71353,-79.39979,"Davisville",""],["a515ec26a8747b147d6fcdaf0b09a8693a8288d0","police_call","Disorderlies near YONGE ST - ST CLAIR AVE E","2026-12-20",43.68817,-79.39413,"North Rosedale",""],["55abcd573a6ad9a60c1c9816895d6b5c3579ec14","police_call","Disorderlies near YONGE ST - TAMBLYN LANE","2026-12-20",43.68817,-79.39413,"North Rosedale",""],["12e06b54fc828d9dbf652e0801956a32f3f44ab8","police_call","Theft Of Vehicle near SOUDAN AVE - EGLINTON AVE W","2026-12-20",43.70674,-79.39831,"Davisville",""],["2e8f5238e0c6e6650cb2b10de1cb8ceb19c7e726","police_call","Disorderlies near YONGE ST - EGLINTON AVE E","2026-12-20",43.70674,-79.39831,"Davisville",""],["5bfac4199ab24b9b82aef31739763245eb3e6749","police_call","Disorderlies near LYMPSTONE AVE - LAWRENCE PARK RAVINE TRL","2026-12-20",43.72345,-79.40187,"Lawrence Park",""],["ce3a21d8955f83276ff1076d2fccb37a1ca66673","police_call","Break & Enter near REDPATH AVE - SERVINGTON CRES","2026-12-20",43.70387,-79.39072,"Davisville",""],["7fa9597d3fb79a4fb26667735a6e2914303970d0","police_call","Impaired Driver near ST CLAIR AVE E - MOUNT PLEASANT RD","2026-12-20",43.69037,-79.38332,"North Rosedale",""],["21c423446680e37caca46670d609686c9e265f06","police_call","Disorderlies near EGLINTON AVE E - CARDIFF RD","2026-12-19",43.70984,-79.3832,"Davisville",""],["1282dfd7d3b02141624e276eeb2319ba3d3f44a3","police_call","Assault Just Occurred near RAMSDEN PARK RD - YONGE ST","2026-12-19",43.67706,-79.38957,"North Rosedale",""],["5040a3eaf05947455a26046d478ed05f0bd98aea","police_call","Fail To Remain Personal Injury Collision near RAMSDEN PARK RD - YONGE ST","2026-12-19",43.67706,-79.38957,"North Rosedale",""],["75691d35e824f45f896135c15639efdd0951e211","police_call","Impaired Driver near LAIRD DR - EGLINTON AVE E","2026-12-19",43.71359,-79.36478,"Leaside",""],["afc59099001944b47dba9a55fef5d58627722ab5","police_call","Impaired Driver near LAIRD DR - EGLINTON AVE E","2026-12-19",43.71359,-79.36478,"Leaside",""],["275c51a1d323702854ea1666525b453f0f209f81","police_call","Impaired Driver near BAYVIEW AVE - ROEHAMPTON AVE","2026-12-19",43.71207,-79.37725,"Leaside",""],["31f33dc9af0d68836b580ad751e15da3ba4259e8","police_call","Assault Just Occurred near YONGE ST - LN W YONGE S YORKVILLE","2026-12-19",43.67216,-79.38755,"North Rosedale",""],["a1e565d8f01cbd9e023dd68f982c195bc6160052","police_call","Personal Injury Collision near YONGE ST - ALBERTUS AVE","2026-12-19",43.71457,-79.40001,"Davisville",""],["8969347327ca814c5d20e7fa6776e2c52f41c87d","police_call","Theft Just Occurred near YONGE ST - COWBELL LANE","2026-12-19",43.70674,-79.39831,"Davisville",""],["04adba1d8e42b4f40be5427fe81453753b7d2a04","police_call","Person With A Knife near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-18",43.72568,-79.40234,"Lawrence Park",""],["1aa9c38367235aecfc70dc3161fc653b11685731","police_call","Disorderlies near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-18",43.72568,-79.40234,"Lawrence Park",""],["cd5fb630b6cdc9b409dcb8f25453fdc78721f08a","police_call","Theft Of Vehicle near ST PAUL'S SQ - TED ROGERS WAY","2026-12-18",43.67219,-79.38285,"South Rosedale",""],["d748e9728692a1d30c60c6f6d2bc6d110f4b4434","police_call","Break & Enter near EGLINTON AVE W - ROEHAMPTON AVE","2026-12-18",43.70674,-79.39831,"Davisville",""],["11e3c18aa58778f048d4f34fb6d832cb0f80f66e","police_call","Theft Of Vehicle near YONGE ST - COWBELL LANE","2026-12-18",43.70435,-79.39784,"Davisville",""],["79770824aa0f1105463a0349f64004f081680180","police_call","Disorderlies near CHURCH ST - FRICHOT AVE","2026-12-17",43.67488,-79.38867,"North Rosedale",""],["918a20a4a29c21dfd851b6d850f5a64672be19ba","police_call","Person With A Knife near LAIRD DR - DON AVON DR","2026-12-17",43.71359,-79.36478,"Leaside",""],["836e844db5b636777a61c532964697aa7b31269d","police_call","Damage In Progress near LN W YONGE N YORKVILLE - BAY ST","2026-12-17",43.67193,-79.38746,"North Rosedale",""],["7e5e08413e8c496f5c6983eb60c34158e91405ab","police_call","Holdup Alarm near HILLSDALE AVE E - SOUDAN AVE","2026-12-17",43.70519,-79.38889,"Davisville",""],["0f49b43a6de3c3ecb5b35749cd289968fc21eb57","police_call","Theft In Progress near DUNFIELD AVE - LILLIAN ST","2026-12-17",43.7076,-79.39413,"Davisville",""],["924dd29bb275b06386ac8e125656e67dd68db19d","police_call","Holdup Alarm near HILLSDALE AVE E - SOUDAN AVE","2026-12-17",43.70519,-79.38889,"Davisville",""],["68ad09f1aae9e34cfac76014655dbcead7657cea","police_call","Theft In Progress near YONGE ST - COWBELL LANE","2026-12-17",43.70674,-79.39831,"Davisville",""],["03a5109cd9b78fcc56c0755a0e6737ead13e7245","police_call","Robbery near COLLIER ST - SCOLLARD ST","2026-12-17",43.67216,-79.38755,"North Rosedale",""],["e302d80e89dd6a76f1be902e1257e32c3cd1a26b","police_call","Disorderlies near YONGE ST - PARK RD","2026-12-17",43.67023,-79.38676,"North Rosedale",""],["ecac33ca1831d688ffa87282c2259c26430dde05","police_call","Disorderlies near ROXBOROUGH ST W - ROWANWOOD AVE","2026-12-17",43.67821,-79.39003,"North Rosedale",""],["63299c305bddb52ef46f20fbfedf83594a85eaa4","inspection","Pass with 1 infraction: GREEN PRESS","2026-12-17",43.67073,-79.38555,"South Rosedale",""],["d86c959c2614b4740cbfc91f3adeb48d418adde0","police_call","Person With A Gun near MOUNT PLEASANT RD - MANOR RD E","2026-12-16",43.70431,-79.38854,"Davisville",""],["b7d06236a7fae807ee573a5c3e0a6adeeb6190ec","police_call","Assault Just Occurred near YONGE ST - PARK RD","2026-12-16",43.67023,-79.38676,"North Rosedale",""],["d50c769c66dd896a2a098a07f99c40aa17bfad1f","police_call","Property Damage Collision near YONGE ST - MERTON ST","2026-12-16",43.69613,-79.39614,"Davisville",""],["8c9042a36684d0143b4549794a9035f1b4d7c2ea","police_call","Disorderlies near ASQUITH AVE - YORKVILLE AVE","2026-12-16",43.67193,-79.38746,"North Rosedale",""],["527d70300ea98b7ddcf2201339645971d170a2f9","police_call","Assault Just Occurred near EGLINTON AVE E - YONGE ST","2026-12-16",43.70674,-79.39831,"Davisville",""],["dde991ab3f9bf12803ecdcd873954a67a2aaf1f2","police_call","Theft near ASQUITH AVE - YORKVILLE AVE","2026-12-16",43.67193,-79.38746,"North Rosedale",""],["1072e6d0e17f918beb5a0f1862a42ad19eaa8b95","police_call","Break & Enter In Progress near PLEASANT BLVD - ST CLAIR AVE W","2026-12-16",43.68712,-79.39369,"Moore Park",""],["54b9c8f027929e01a30b1bb3274df5debed49069","police_call","Disorderlies near YONGE ST - PARK RD","2026-12-16",43.67023,-79.38676,"North Rosedale",""],["ff8d7490f13780a6a74a41d88f848dfa4365bcbf","inspection","Pass with 1 infraction: THE FAIRWAY","2026-12-16",43.70732,-79.37603,"Davisville",""],["c3cfda65707eafd53c53255f5116cf5647851843","inspection","Pass with 1 infraction: PHEBE'S ZEE GRILL","2026-12-16",43.70492,-79.38855,"Davisville",""],["3c267bc35b56bc097aa8e5f0876c859ba1b8fc97","police_call","Personal Injury Collision near DONLEA DR - HANNA RD","2026-12-15",43.7118,-79.37357,"Leaside",""],["3c2fbda993ca78351e5b07394c6bb77eaaa61fd2","police_call","Dispute near RONAN AVE","2026-12-15",43.73185,-79.3959,"Lawrence Park",""],["ebf06f596f2a3f72e3d57020ddd4b7ca6cc17fd0","police_call","Theft Just Occurred near CRAIGHURST AVE - LYTTON BLVD","2026-12-15",43.7164,-79.4004,"Davisville",""],["48d5e5f7162b3c42d8cceb81e7fb35a5a1791a38","police_call","Fail To Remain Personal Injury Collision near BAYVIEW HEIGHTS DR - BENNINGTON HEIGHTS PARK","2026-12-15",43.69499,-79.37106,"Bennington Heights",""],["d47172a5f60007fdfcfe34ed1083f2b4bdda1196","police_call","Disorderlies near SUTHERLAND DR - LAIRD DR","2026-12-15",43.71359,-79.36478,"Leaside",""],["c561acc1458c50577ea2972b9e55c6a2d2f7cec9","police_call","Damage In Progress near MOUNT PLEASANT RD - TAUNTON RD","2026-12-15",43.70842,-79.39016,"Davisville",""],["8af4754641f98609c6b8bfb3b9ede3ee44452b11","police_call","Disorderlies near SUTHERLAND DR - LAIRD DR","2026-12-15",43.71359,-79.36478,"Leaside",""],["7d8e9db36956c1f40c46b1f3c8c5b80b942b9079","police_call","Fail To Remain Personal Injury Collision near BAYVIEW HEIGHTS DR - BENNINGTON HEIGHTS PARK","2026-12-15",43.69499,-79.37106,"Bennington Heights",""],["00728d8935553c8cbcc4ad5b41c018fd58942e63","police_call","Fail To Remain Personal Injury Collision near BAYVIEW HEIGHTS DR - BENNINGTON HEIGHTS PARK","2026-12-15",43.69499,-79.37106,"Bennington Heights",""],["92d5410d8897e861279a4a396e88b4769ff3700a","police_call","Assault Just Occurred near YONGE ST - PARK RD","2026-12-15",43.67023,-79.38676,"North Rosedale",""],["2730b35e00bdab658519cbc52d333284e9c13813","city_notice","Notice of Intention to Designate - 43 Kimbark Boulevard","2026-12-15",43.71782,-79.41717,"Lawrence Park","https://secure.toronto.ca/nm/api/individual/notice/8110.do"],["e385b2b5a4521a0a835311af8bbee057ed0851e6","police_call","Impaired Driver near OVERLEA BLVD - MILLWOOD RD","2026-12-15",43.70187,-79.35277,"Leaside",""],["af1a58bbfd6f53ba3f5871d16b219a701c895d66","inspection","Pass with 2 infractions: WILD CHICORY","2026-12-15",43.70217,-79.38741,"Davisville",""],["e09f64599ebc84d7f849ca4820bd5dcaaebb89ac","inspection","Pass with 1 infraction: LITTLE SISTER","2026-12-15",43.7016,-79.39702,"Davisville",""],["ec3caa17401b483eb4c7e3dc75af9b8836dea72c","police_call","Assault In Progress near WALLY CROUTER WALKWAY - HEATH ST E","2026-12-14",43.69,-79.39486,"North Rosedale",""],["52fd535c60b05bc846410f9c971200a8bbe50829","police_call","Disorderlies near TAMBLYN LANE - ALVIN AVE","2026-12-14",43.6884,-79.39264,"Moore Park",""],["6c91ab8d4899d48e2509e49ea446f0f4fcbe99af","police_call","Impaired Driver near MOUNT PLEASANT RD - BLYTHWOOD RD","2026-12-14",43.7179,-79.39414,"Lawrence Park",""],["f825680a2b8831e73d3a9173b2341f39ffebaf2c","police_call","Damage Just Occurred near MOUNT PLEASANT RD - INGLEWOOD DR","2026-12-14",43.68832,-79.38357,"North Rosedale",""],["8dd2bf9d7efd4db0ac1c4ee83779bb290ad3acab","police_call","Assault In Progress near YONGE ST - PARK RD","2026-12-14",43.67023,-79.38676,"North Rosedale",""],["07f7653189198c416b439e90c5d67e9d3abfefc8","police_call","Impaired Driver near BAYVIEW AVE - POTTERY RD","2026-12-14",43.68791,-79.36357,"Leaside",""],["962b6b8b1dba4c2b3498d300b5554ded18304f6d","police_call","Person With A Knife near YONGE ST - YORKVILLE AVE","2026-12-14",43.67193,-79.38746,"North Rosedale",""],["3e6a164ac17dd59d2659437228c13889594623db","inspection","Pass with 3 infractions: City Kebab","2026-12-14",43.71577,-79.40001,"Davisville",""],["66aca503840b80579e69915b2867d1dbfcd71e59","police_call","Theft near ST CLEMENTS AVE - SHERWOOD AVE","2026-12-13",43.71353,-79.39979,"Davisville",""],["9128d139a5f0cec4aba44848250b239fbc496271","police_call","Disorderlies near BALLIOL ST - CHAPLIN CRES","2026-12-13",43.6983,-79.39661,"Davisville",""],["35d1015c8e60db23d9e5d8446001361c5ae7d562","police_call","Assault Just Occurred near REDPATH AVE - MOUNT PLEASANT RD","2026-12-13",43.71113,-79.39119,"Davisville",""],["9feb8e14056c56e14e79d2681c023e3a8f4f9464","police_call","Disorderlies near SHERWOOD AVE - YONGE ST","2026-12-13",43.71353,-79.39979,"Davisville",""],["44b406951e7f51e96bbac41782d8a7b31b58da42","police_call","Break & Enter near YONGE ST - DUPLEX AVE","2026-12-13",43.71731,-79.4006,"Lawrence Park",""],["f049196e9188d54623cef71d83e8fee2de713a9e","police_call","Break & Enter near YONGE ST - DUPLEX AVE","2026-12-13",43.71731,-79.4006,"Lawrence Park",""],["e8837be7d2eed58ae2b8430dd262f19457942648","police_call","Disorderlies near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-13",43.72509,-79.4022,"Lawrence Park",""],["a41f810c328b9659f3d898e192099ec1ea4d2cb7","police_call","Break & Enter near PAILTON CRES - MOUNT PLEASANT RD","2026-12-12",43.69862,-79.39048,"Davisville",""],["3a4ff754447c9dc3ca279d09c03e2d656947596d","police_call","Disorderlies near BRIAR HILL AVE - YONGE ST","2026-12-12",43.71367,-79.39982,"Davisville",""],["ab67453b270c14876ad03166a3c62b5555344e3a","police_call","Theft near DAVISVILLE AVE - MILLWOOD RD","2026-12-12",43.70428,-79.3746,"Leaside",""],["7f6959acd62a8b864ff291f13c63314bde3cd5e8","police_call","Break & Enter near NOEL AVE - MOOREHILL DR","2026-12-12",43.69366,-79.37378,"Leaside",""],["d1df4a0af13b17bb8f47b94b23602728d7c4c3a3","police_call","Indecent Exposure Just Occurred near LN W YONGE N YORKVILLE - BAY ST","2026-12-12",43.67193,-79.38746,"North Rosedale",""],["75ddc0af5a158ce16e88538abdf1690983b33a43","police_call","Disorderlies near TAMBLYN LANE - ALVIN AVE","2026-12-12",43.6884,-79.39264,"Moore Park",""],["cd5db1189757fe009c8080698f4bc66d74d06c3a","police_call","Indecent Exposure near PAILTON CRES - MOUNT PLEASANT RD","2026-12-12",43.69976,-79.38964,"Davisville",""],["627fb36f2f0276360c68aac4fb19272d260a8e36","police_call","Assault Just Occurred near PETMAN AVE - MARMOT ST","2026-12-12",43.7095,-79.38489,"Davisville",""],["0e5f6c8914bb2c1f4a2095a34ad10bf5ac13cd95","police_call","Break & Enter near PAILTON CRES - MOUNT PLEASANT RD","2026-12-12",43.69862,-79.39048,"Davisville",""],["2c489dac981c1f0bbfd9c937abd69fe628b7de37","police_call","Dispute near MERTON ST - BALLIOL ST","2026-12-12",43.69613,-79.39614,"Davisville",""],["f5c7e02a8848c25441fcffda110024ac4f0a3c27","police_call","Impaired Driver near CLEVELAND ST - LN W BAYVIEW S BALLIOL","2026-12-12",43.70206,-79.37375,"Leaside",""],["dbb72bff9052742a477772bdc3bd04074afc134f","police_call","Break & Enter Just Occurred near MOOREHILL DR - BAYVIEW HEIGHTS DR","2026-12-12",43.69319,-79.37226,"Leaside",""],["55a21be217998b9775d9d7878c932b2ad522dae5","police_call","Break & Enter Just Occurred near SUTHERLAND DR - AIRDRIE RD","2026-12-12",43.70032,-79.36988,"Leaside",""],["10d90da508f6e2d74f7a403a6f378838a065dede","police_call","Break & Enter Just Occurred near DAVID A BALFOUR PARK TRL - DAVID A BALFOUR PARK TRL","2026-12-12",43.68844,-79.38908,"Moore Park",""],["d4a940ec6c657790290df298288808e86d11421d","police_call","Break & Enter near AL GREEN LANE - PAILTON CRES","2026-12-11",43.69738,-79.39642,"Davisville",""],["40ce1c681bfab2b1e2353efce5f70dfe1a9f7280","police_call","Theft Of Vehicle near SOUDAN AVE - EGLINTON AVE E","2026-12-11",43.7077,-79.38136,"Davisville",""],["559f6e1ecd41445a751b4d0db5b3bef382a81bd1","police_call","Assault near FIELD AVE - SHARRON DR","2026-12-11",43.70688,-79.3696,"Leaside",""],["06b238503c0a7bb09a4a17d8f143e9cd903107c9","police_call","Chemical Hazard near YONGE ST - LN E YONGE N BOWOOD","2026-12-11",43.72859,-79.40312,"Lawrence Park",""],["42f161d221d2d887c8add8b33b262563c2d433fa","police_call","Assault Just Occurred near TAMBLYN LANE - ALVIN AVE","2026-12-11",43.6884,-79.39264,"Moore Park",""],["10e5656a51173a12f7238c964e5e9bd5ad64123d","police_call","Break & Enter In Progress near YONGE ST - DUPLEX AVE","2026-12-11",43.71679,-79.4031,"Lawrence Park",""],["b5cbeec38c21a81df341b213071d3ab1c00a94fa","inspection","Conditional Pass: True Brew","2026-12-11",43.71592,-79.40059,"Lawrence Park",""],["3df2306c5b99521816ee7ee444867f560340061e","inspection","Pass with 1 infraction: PHIPPS","2026-12-11",43.7098,-79.38527,"Davisville",""],["495475f243fd93156ac38338cf5ac4f4de51a2d4","inspection","Conditional Pass: MONKEY SUSHI","2026-12-11",43.67478,-79.38825,"North Rosedale",""],["3e7a2d66eaf61cf3b0334fd213c00fa40acffe19","police_call","Assault Just Occurred near DUNFIELD AVE - LILLIAN ST","2026-12-10",43.7076,-79.39413,"Davisville",""],["7c3f34a581bbe76c45d3ef71da4d7b719d69dddc","police_call","Assault near FIELD AVE - SHARRON DR","2026-12-10",43.70688,-79.3696,"Leaside",""],["b89ed1ed41457741657e0cb59330f156e8b59b66","police_call","Assault Just Occurred near DUNFIELD AVE - LILLIAN ST","2026-12-10",43.7076,-79.39413,"Davisville",""],["5b8de6f82b6cc878b94d4a9a688c0959954c0fd3","police_call","Dispute near YONGE ST - PAILTON CRES","2026-12-10",43.69951,-79.39089,"Davisville",""],["9bfe8671b71393ff69d2a17ff5c77126dad0c3e2","police_call","Attempt Break & Enter near YONGE ST - TAMBLYN LANE","2026-12-10",43.68817,-79.39413,"North Rosedale",""],["040a3cfd92f85ce686e52a21376c881e19f9d567","police_call","Personal Injury Collision near EGLINTON AVE E - MOUNT PLEASANT RD","2026-12-10",43.70842,-79.39016,"Davisville",""],["9c66e34adaf4ff23c7c0dddd41c73dec664443de","city_notice","Notice of Public Meeting - Request to amend the Zoning By-law - 2-90 Bloor Street East","2026-12-10",43.67073,-79.38555,"South Rosedale","https://secure.toronto.ca/nm/api/individual/notice/8107.do"],["5e64bd9e68339a3937c8c4c3f8581832adde2994","police_call","Disorderlies near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-10",43.72509,-79.4022,"Lawrence Park",""],["fc73247b3150d6d5c04320abedb22407119bca94","inspection","Pass with 1 infraction: MILLWOOD BREAD & BUTTER","2026-12-10",43.7016,-79.38713,"Davisville",""],["894e3818119ef18fce23f0eff6271b332462ab65","inspection","Pass with 1 infraction: DOMAINE MAMO","2026-12-10",43.70361,-79.38799,"Davisville",""],["b23dfb5128fe6b406ff88514277c7bc89ac57bc9","inspection","Pass with 3 infractions: CUMBRAES","2026-12-10",43.70575,-79.37536,"Davisville",""],["45142fa562685ed03aa8e5cc1f4f5a1b923f1e2d","police_call","Impaired Driver near BAYVIEW AVE - POTTERY RD","2026-12-09",43.68791,-79.36357,"Leaside",""],["037938015688283a4b997e8225d89edbddb942f1","police_call","Person With A Gun near ROEHAMPTON AVE - BROADWAY AVE","2026-12-09",43.71113,-79.39119,"Davisville",""],["f4187ec35b33386ebe59d176f5ea54fdb7a8bdac","police_call","Fail To Remain Personal Injury Collision near BAYVIEW AVE - MANOR RD E","2026-12-09",43.70694,-79.37562,"Leaside",""],["41693c840924163bd056d53f06bbebba107a00d0","police_call","Fail To Remain Personal Injury Collision near BAYVIEW AVE - MANOR RD E","2026-12-09",43.70694,-79.37562,"Leaside",""],["67b4f4c4177c5a3938cc3aba3e61a8028a8fcf3d","police_call","Person With A Knife near LN 1 E YONGE S PLEASANT - DAVID A BALFOUR PARK TRL","2026-12-09",43.68622,-79.39332,"North Rosedale",""],["b3767766bb2d63a86cd24e860b4b8bfa6fb928b3","police_call","Disorderlies near YONGE ST - LAWRENCE AVE E","2026-12-09",43.72509,-79.4022,"Lawrence Park",""],["a71069b715a9bf2fc1838f54da409bb3811a2549","police_call","Assault near SHERLOCK HOLMES WALK - PARK RD","2026-12-09",43.67217,-79.38478,"South Rosedale",""],["1ad11903bcbef50ea7ec87e67b0f9c370fc2a4b3","police_call","Impaired Driver near POTTERY RD - BAYVIEW AVE","2026-12-09",43.68791,-79.36357,"Leaside",""],["f6491eb7ff532edfaf87247ab10d98a4d4936304","police_call","Robbery near SHERLOCK HOLMES WALK - PARK RD","2026-12-09",43.67217,-79.38478,"South Rosedale",""],["f3f278a7778fa2f03dc12060df2ce22c1a6cbe05","inspection","Conditional Pass: Urban Hakka","2026-12-09",43.73023,-79.40323,"Lawrence Park",""],["b0e54dcda18efe85c7891de8e9b930def80d0d52","inspection","Pass with 2 infractions: McSORLEY'S SALOON & GRILL","2026-12-09",43.70474,-79.37512,"Davisville",""],["cc72f3d2150160244b31e53979dbacf7b4582f8e","inspection","Pass with 2 infractions: La Bomba Taco","2026-12-09",43.72906,-79.40291,"Lawrence Park",""],["959c935a279c005918005207e1333af8423011b8","inspection","Pass with 1 infraction: GABBY'S BISTRO","2026-12-09",43.70928,-79.38498,"Davisville",""],["d89399ae3ac8b1bad0878bb38ab54342e8e2a5dd","police_call","Theft Just Occurred near GOLFDALE RD - MELROSE AVE","2026-12-08",43.732,-79.40401,"Lawrence Park",""],["bfffdbd508311017a81385a69787d0894bb41c41","police_call","Disorderlies near YONGE ST - TAMBLYN LANE","2026-12-08",43.68817,-79.39413,"North Rosedale",""],["0dbd3321efe99be9c52c16dfc61cf90ca52e3b42","police_call","Assault Just Occurred near BLOOR ST E - YONGE ST","2026-12-08",43.67023,-79.38676,"North Rosedale",""],["f59379907c013657da0b6e48bf974c55e8a1a99a","police_call","Fight near CUMBERLAND ST - ASQUITH AVE","2026-12-08",43.67128,-79.38719,"North Rosedale",""],["88b5565f1a3480d7c4e6b6daed65598c68fd52eb","police_call","Theft In Progress near GOLFDALE RD - MELROSE AVE","2026-12-08",43.732,-79.40401,"Lawrence Park",""],["a893ccaeaf2943a9de821df3177c7192e830c9be","inspection","Pass with 2 infractions: HOUSE OF CHAN","2026-12-08",43.70373,-79.41362,"Lawrence Park",""],["463d77b1ab28a2821c9e2ac59e0d7e9e48ca2959","inspection","Pass with 1 infraction: FERRARO","2026-12-08",43.70379,-79.41329,"Lawrence Park",""],["276ddbbaf2ab99ca35e61b1d46532a248be36348","police_call","Theft Just Occurred near GOLFDALE RD - MELROSE AVE","2026-12-07",43.732,-79.40401,"Lawrence Park",""],["d7220c783f95e7eba0a3c7fb984570ddae4c4b63","police_call","Person With A Knife near LN W YONGE S BEDFORD PARK - LN E JEDBURGH N BEDFORD PARK","2026-12-07",43.72745,-79.40282,"Lawrence Park",""],["f3f2404e55df97d717622bafcdba5c9dc71b44d6","police_call","Break & Enter near EGLINTON AVE E - ROEHAMPTON AVE","2026-12-07",43.70963,-79.39062,"Davisville",""],["1b5800bd8d40033ffa8e92b2d2de3493f2ae895f","police_call","Break & Enter In Progress near EGLINTON AVE E - ROEHAMPTON AVE","2026-12-07",43.70963,-79.39062,"Davisville",""],["e149d45086861966e70c5605bac2dc114ccbcdd1","police_call","Personal Injury Collision near MOORE AVE - MOUNT PLEASANT RD","2026-12-07",43.69357,-79.38466,"Moore Park",""],["4c0e5717a40fa143f6feeee8f35d135e76169c2f","police_call","Personal Injury Collision near MOORE AVE - MOUNT PLEASANT RD","2026-12-07",43.69357,-79.38466,"Moore Park",""],["3387ca97801bd391685f6801acecf8d2919378a8","police_call","Disorderlies near LN W YONGE N YORKVILLE - BAY ST","2026-12-07",43.67193,-79.38746,"North Rosedale",""],["3af05b7155050c7a8e9032029282275a6b0ec8b3","police_call","Property Damage Collision near MOUNT PLEASANT RD - BROADWAY AVE","2026-12-07",43.71113,-79.39119,"Davisville",""],["15861e65afb2bb79fa97c324e649badb461ac972","police_call","Theft In Progress near RANLEIGH AVE - WOBURN AVE","2026-12-07",43.72785,-79.40292,"Lawrence Park",""],["047305b1d14c29063f5abe8cc100f452b77552b1","police_call","Dispute near LN W YONGE N YORKVILLE - BAY ST","2026-12-07",43.67193,-79.38746,"North Rosedale",""],["3eacef1bec06444ef8b2eea30616d186f1dc060d","police_call","Missing Juvenile Located near CHAPLIN CRES - MILLWOOD RD","2026-12-07",43.6983,-79.39661,"Davisville",""],["5090e9af7a4c87f2c1e0f674e8dac1cba07cbd07","police_call","Break & Enter","2026-12-07",43.70984,-79.3832,"Davisville",""],["24e536fd86afe267d11b48f0f8939531ac5b509b","inspection","Pass with 2 infractions: THE BIRYANI WALLA","2026-12-07",43.72892,-79.40286,"Lawrence Park",""],["d81e50f204b44a3e546aa724e3ac9367f0797803","inspection","Pass with 1 infraction: PHO ANH VU MIDTOWN","2026-12-07",43.70682,-79.39652,"Davisville",""],["7cde3c333900ec584fec9a1d7b5393fa02d488d1","police_call","Impaired Driver near YONGE ST - LAWRENCE AVE E","2026-12-06",43.72509,-79.4022,"Lawrence Park",""],["142833ee486966c08d83188f0f3b8539e742970c","police_call","Break & Enter In Progress near MILLWOOD RD - CAMERON CRES","2026-12-06",43.70452,-79.37338,"Leaside",""],["cfe2ced4dedccb36b3646651eef096d6c2a9da53","police_call","Trespass","2026-12-06",43.72198,-79.40157,"Lawrence Park",""],["c6ccb74b8caeb60376734efd402c1bd08d3a6301","police_call","See Fire Dept","2026-12-06",43.70984,-79.3832,"Davisville",""],["d74723ebade2f249bebc3b02003f65e3c51945cc","police_call","Impaired Driver near MOUNT PLEASANT RD - MOORE AVE","2026-12-06",43.69357,-79.38466,"Moore Park",""],["8a2dc94b88481facdbbc2a204ff79523753ce244","police_call","Property Damage Collision near DUNFIELD AVE - SOUDAN AVE","2026-12-06",43.70501,-79.39458,"Davisville",""],["fdab136e84bef7b035c2f76c689ea01465c0f22a","police_call","Assault Just Occurred near HILLSDALE AVE E - BERWICK AVE","2026-12-05",43.70416,-79.3978,"Davisville",""],["de81911161ccf8bbfe12ab3941657bab948d74c1","police_call","Fraud near EGLINTON AVE E - ROEHAMPTON AVE","2026-12-05",43.71207,-79.37725,"Leaside",""],["9c9c241406675edbe956b68657e1556564a4e72f","police_call","Property Damage Collision near DUNFIELD AVE - SOUDAN AVE","2026-12-05",43.70501,-79.39458,"Davisville",""],["aac051e0a3e40e45176d8ebfd2abab1675aa23c3","police_call","Theft In Progress near PLEASANT BLVD - ST CLAIR AVE W","2026-12-05",43.68712,-79.39369,"Moore Park",""],["90656a5853d75061b3c2fbe8a9f0ccb9757f711d","police_call","Fraud near ALEXANDRA BLVD - GLENCAIRN AVE","2026-12-04",43.71835,-79.40083,"Lawrence Park",""],["a347b86b055358fdad88697b1d1430e35fc76daa","police_call","Missing Elderly near JUNE ROWLANDS PARK TRL - MOUNT PLEASANT RD","2026-12-04",43.69976,-79.38964,"Davisville",""],["80d4727bb563a8c351485b261d4a06048d3e330f","police_call","Disorderlies near YONGE ST - LN W YONGE S YORKVILLE","2026-12-04",43.67216,-79.38755,"North Rosedale",""],["db381462e8e1de024c1df978b2a93ce1098db089","police_call","Assault Just Occurred near LAWRENCE AVE W - DU MAURIER BLVD","2026-12-04",43.72509,-79.4022,"Lawrence Park",""],["6a9c00e2fca3f405fca8b178531c1c8ed8677b0e","police_call","Disorderlies near YONGE ST - BERWICK AVE","2026-12-04",43.70416,-79.3978,"Davisville",""],["e966a911983975875e196df07b7e66f3df8382da","police_call","Disorderlies","2026-12-04",43.71874,-79.36557,"Leaside",""],["9d3ea30d7fd1910313bbff5ec87b20fd75ebbd82","police_call","Robbery near BESSBOROUGH DR - ROXVILLE AVE","2026-12-04",43.71637,-79.37672,"Leaside",""],["24caba7f8b93acf0b4ce6edf56bf2f1aa93d1579","police_call","Missing Elderly near KILGOUR RD","2026-12-04",43.7172,-79.37565,"Leaside",""],["f1ad50032fb28cdc41596f706f8e7a44b6317270","police_call","Break & Enter near YONGE ST - BOCASTLE AVE","2026-12-03",43.73293,-79.40424,"Lawrence Park",""],["e992c41dd73b6530150e1b4aaaf5fcf236384986","police_call","Break & Enter In Progress near CHURCH ST - FRICHOT AVE","2026-12-03",43.67488,-79.38867,"North Rosedale",""],["ba1b506cac8379eb6a8e96ee2262015ac0be0738","police_call","Personal Injury Collision near SHELDRAKE BLVD","2026-12-03",43.71535,-79.39814,"Davisville",""],["e9154179f54b59ccfa54ce3ca3fcc68e0519c151","police_call","Disorderlies near LN 2 E YONGE S PLEASANT - AVOCA AVE","2026-12-03",43.6884,-79.39264,"Moore Park",""],["59d2f5e58ed837be7171a62b77efd1603a560e3c","police_call","Holdup Alarm near YONGE ST - COWBELL LANE","2026-12-03",43.70674,-79.39831,"Davisville",""],["1a3abd923e011dacabfa45869b9e96dc304c90c3","police_call","Assault near MILLWOOD RD - RUTHERGLEN RD","2026-12-03",43.7017,-79.3624,"Leaside",""],["733e897f63f175b9a3cee5922b68766ddc4e6d9f","police_call","Personal Injury Collision near MILLWOOD RD - HANNA RD","2026-12-03",43.70495,-79.36976,"Leaside",""],["080b8c79821125ffd856be161b54d6043c17a32e","inspection","Pass with 2 infractions: SUSHI GEN","2026-12-03",43.71427,-79.40027,"Lawrence Park",""],["699a096e7692e3b4a5576e75f08776d20335867d","police_call","Disorderlies near YONGE ST - TAMBLYN LANE","2026-12-02",43.68817,-79.39413,"North Rosedale",""],["4197cd7e096d9fb540c2054f583ee0740e755bcd","police_call","Personal Injury Collision near FORMAN AVE - PETMAN AVE","2026-12-02",43.7095,-79.38489,"Davisville",""],["efc2f6d7080bfdab4f9549285d1fb05f984cddf6","police_call","See Fire Dept near CHURCH ST - FRICHOT AVE","2026-12-02",43.67488,-79.38867,"North Rosedale",""],["160db4450c4c8b2b1d4c74eaa4322ee3f00bc26a","police_call","Break & Enter near SHERLOCK HOLMES WALK - PARK RD","2026-12-02",43.67217,-79.38478,"South Rosedale",""],["0041244219e0c5a55557fed3ac18c950b4756bb2","police_call","Disorderlies near SHERLOCK HOLMES WALK - PARK RD","2026-12-02",43.67217,-79.38478,"South Rosedale",""],["0b549c66891fe270cbb2889b5629296948199a30","police_call","Crowd Control near AVOCA AVE - ST CLAIR AVE E","2026-12-02",43.68899,-79.38987,"Moore Park",""],["78d78444610c2f5137bc222b64b5cb8c471e75a8","police_call","Fail To Remain Personal Injury Collision near YONGE ST - CHAPLIN CRES","2026-12-02",43.6983,-79.39661,"Davisville",""],["d4f9f4e3175bcccbbe87d72a4745bb7a82f5d359","police_call","Fail To Remain Personal Injury Collision near YONGE ST - CHAPLIN CRES","2026-12-02",43.6983,-79.39661,"Davisville",""],["fdd7c38c6efc9e60b55aa1cac2d5e97cc0030ba0","police_call","Break & Enter near SHERLOCK HOLMES WALK - PARK RD","2026-12-01",43.67217,-79.38478,"South Rosedale",""],["ad21936d34246e9c897c53e31a1c6d70acaa4d5a","police_call","Damage Just Occurred near SOUDAN AVE - EGLINTON AVE E","2026-12-01",43.7061,-79.38926,"Davisville",""],["14868568f602d1699b808ddc364247a0e8c043aa","police_call","Break & Enter In Progress near YONGE ST - BOCASTLE AVE","2026-12-01",43.73079,-79.40111,"Lawrence Park",""],["d9d75dc93ac3705b170cdb44539ef17d01d9bedf","police_call","Robbery near SOUDAN AVE - EGLINTON AVE E","2026-12-01",43.70842,-79.39016,"Davisville",""],["ba13fe6f885952368918ed50bba0e7c8906430c9","police_call","Break & Enter near CHUDLEIGH AVE","2026-12-01",43.72401,-79.40318,"Lawrence Park",""],["8fa3aa5ef34631a5881f239d03420fa8d9cb151c","police_call","Personal Injury Collision near SUTHERLAND DR - LAIRD DR","2026-12-01",43.7131,-79.36722,"Leaside",""],["b5d363ceb7e0b8c38e11cf9f63f9a97470ef7b0f","police_call","Robbery near SOUDAN AVE - EGLINTON AVE E","2026-12-01",43.70842,-79.39016,"Davisville",""],["a052b95ba654ffc8f2079f21d5c9b4920a726cbf","inspection","Pass with 3 infractions: THE MONKEY BAR & GRILL","2026-12-01",43.7315,-79.4035,"Lawrence Park",""],["2929160704ef54152e9f8e5f9a5e95a4eed92cc4","inspection","Pass with 1 infraction: COPPI RISTORANTE","2026-12-01",43.73169,-79.40356,"Lawrence Park",""],["db8b83e530558028eb8ed98027085833c0509164","inspection","Pass with 2 infractions: TRATTORIA OTTO PIZZERIA","2026-12-01",43.73354,-79.40415,"Lawrence Park",""],["752f03f3ff43a6e8f316737f8eb8eba5ecb43503","inspection","Pass with 2 infractions: THE FRIENDLY BUTCHER","2026-12-01",43.72938,-79.40304,"Lawrence Park",""],["e4699ef97785ab11be7c8ac0c3fdbab1c2e942b7","inspection","Pass with 2 infractions: THE FOX","2026-12-01",43.70697,-79.39639,"Davisville",""],["74d4aa7b70439dfdede267b614b3a95dc423475e","inspection","Pass with 4 infractions: ROBERTO'S RISTORANTE ITALIANO","2026-12-01",43.71517,-79.4004,"Lawrence Park",""],["13719f7efffd33e56b85027a7579934716310340","inspection","Pass with 2 infractions: RAHIER","2026-12-01",43.70573,-79.3755,"Davisville",""],["42911ca7f4adffb0a53cf009c21d2964fdf530cb","inspection","Pass with 1 infraction: GOOD FRUITS GOOD LIFE","2026-12-01",43.72924,-79.40362,"Lawrence Park",""],["97fd3cf81c07e7cf05b0a7a14d9535191e510cd7","inspection","Pass with 1 infraction: AT ORIGIN COFFEE","2026-12-01",43.70595,-79.38895,"Davisville",""],["4167bfb967a0b445a7618ffa113d731df067eafd","police_call","Disorderlies near YONGE ST - DEER PARK CRES","2026-11-30",43.68803,-79.39407,"North Rosedale",""],["ee7bf34b015df32821284a4f7f93628916887e80","police_call","Theft Just Occurred near YONGE ST - TAMBLYN LANE","2026-11-30",43.6884,-79.39264,"Moore Park",""],["f5db26bfa7c4d93e2f80e8c99c379a49ed332565","police_call","Personal Injury Collision near MOUNT PLEASANT RD - ERSKINE AVE","2026-11-30",43.71262,-79.39175,"Davisville",""],["8c4b343a65da6527d227da3ac02afad7c7d9ce24","police_call","Personal Injury Collision near ERSKINE AVE - KEEWATIN AVE","2026-11-30",43.71378,-79.39218,"Davisville",""],["1401df5cd7d288695d784a25a9dc1f9fe95ed920","police_call","Disorderlies near LN W YONGE N YORKVILLE - BAY ST","2026-11-30",43.67193,-79.38746,"North Rosedale",""],["ba31962385ec3b2be16e86b501c085df4cbb027a","collision","Turning Movement at MOUNT PLEASANT RD & ERSKINE AVE","2026-11-30",43.71261,-79.39175,"Davisville",""],["1ed7537e0f1fc01095dc8ef31c849e93aa6e226e","police_call","Disorderlies near FORMAN AVE - PETMAN AVE","2026-11-30",43.7095,-79.38489,"Davisville",""],["7df52009d8ed37a932131f857767756ffef4a5ae","police_call","Disorderlies near FORMAN AVE - PETMAN AVE","2026-11-30",43.7095,-79.38489,"Davisville",""],["7636ca54e99341cf5816bc5aeb9aae43ff72802f","police_call","Break & Enter near AL GREEN LANE - PAILTON CRES","2026-11-30",43.69862,-79.39048,"Davisville",""],["acb814368cd4598dacfa223b01a3969ed257ed2c","inspection","Pass with 2 infractions: NERRIA CAFE","2026-11-30",43.7345,-79.40491,"Lawrence Park",""],["0aad8ac2560ee817e58ae7207c5455e585a8d96f","inspection","Pass with 4 infractions: LOCAL PUBLIC EATERY","2026-11-30",43.7099,-79.36357,"Leaside",""],["58f0ca1d53bb6eda33c53ad93ec722b4d4b66b55","inspection","Pass with 2 infractions: FLORENTIA","2026-11-30",43.70356,-79.38798,"Davisville",""],["6bbc8693d37d3a2fbb4bc4b1fe37d1fc23abe282","police_call","Impaired Driver near MOUNT PLEASANT RD - ST CLAIR AVE E","2026-11-29",43.69037,-79.38332,"North Rosedale",""],["1fd4b5e664d7959265666dac6647d5c2a0babe01","police_call","Theft Just Occurred near ST CLEMENTS AVE - SHERWOOD AVE","2026-11-29",43.71353,-79.39979,"Davisville",""],["5474940b54c476173529327dd2f0d49d3961f5cd","police_call","Theft Just Occurred near MARLBOROUGH AVE - SCRIVENER SQ","2026-11-29",43.68055,-79.39098,"North Rosedale",""],["937856b4ae2203457a34f6c2dbacdc7d1b0d80d8","police_call","Theft Of Vehicle near MOUNT PLEASANT RD - DALEWOOD RD","2026-11-29",43.71746,-79.39088,"Davisville",""],["7811b4bc359643086028c13fb39720fc2190e7fa","police_call","Theft near LN W YONGE N YORKVILLE - BAY ST","2026-11-29",43.67193,-79.38746,"North Rosedale",""],["224c8c3e2a857c80f10a390dc8a04215dda660ed","police_call","Assault Just Occurred near ROWANWOOD AVE - MARLBOROUGH AVE","2026-11-29",43.67914,-79.39042,"North Rosedale",""],["9557118ee8a386bb9554716c5ead50981c9ca686","police_call","Personal Injury Collision near YONGE ST - ROXBOROUGH ST E","2026-11-29",43.67784,-79.38989,"North Rosedale",""],["8021e08208b1f73bb3b3382356a39690bbdbb232","police_call","Assault Just Occurred near ST CLAIR AVE W - YONGE ST","2026-11-28",43.68817,-79.39413,"North Rosedale",""],["b6d402a3a5c3234a597d4cbaf5c4c4dde231f7cd","police_call","Disorderlies near EGLINTON AVE W - ROEHAMPTON AVE","2026-11-28",43.70674,-79.39831,"Davisville",""],["c07afea48aec8251b9b6da540bef40fb8d345022","police_call","Break & Enter near YONGE ST - COWBELL LANE","2026-11-28",43.70416,-79.3978,"Davisville",""],["2125990378ff18c700e6cd7e22f990402fdf4c62","police_call","Break & Enter In Progress near AL GREEN LANE - PAILTON CRES","2026-11-28",43.69613,-79.39614,"Davisville",""],["f8572ad8351fcccd6e8ba11fea866171117d48c3","police_call","Personal Injury Collision","2026-11-28",43.71109,-79.37711,"Leaside",""],["cdce31c93c5fed69e38b95324614b990df2f5420","police_call","Break & Enter In Progress near REDPATH AVE - MOUNT PLEASANT RD","2026-11-27",43.70963,-79.39062,"Davisville",""],["eac38ec2321c9a3107de733f03a1450028987b69","police_call","Disorderlies near YONGE ST - DAVISVILLE AVE","2026-11-27",43.6983,-79.39661,"Davisville",""],["134ec917025279f26e139d92db12502930955cfc","police_call","Disorderlies near BALLIOL ST - CHAPLIN CRES","2026-11-27",43.6983,-79.39661,"Davisville",""],["f07d6195095e74a115c89245367af13bd5b165bb","police_call","Assault Just Occurred near YONGE ST","2026-11-27",43.7003,-79.39698,"Davisville",""],["778d1ab1bad20aa4b65063e7673e14398e860368","police_call","Theft near BROOKDALE AVE - GLENFOREST RD","2026-11-27",43.73029,-79.40356,"Lawrence Park",""],["0c5ee9a6634149d94477788abd42f6de793a5724","inspection","Pass with 1 infraction: SOUVLAKI & PANINI","2026-11-27",43.73094,-79.40415,"Lawrence Park",""],["8bd3a6bdc1278e86172cab42fd5b53b561c3ce8c","police_call","Personal Injury Collision near BRIAR HILL AVE - ALBERTUS AVE","2026-11-26",43.71367,-79.39982,"Davisville",""],["6693a92d7c448be1b8aba00f01244034be463348","police_call","Person With A Gun near YONGE ST - BRIAR HILL AVE","2026-11-26",43.71367,-79.39982,"Davisville",""],["664dba6d3660ad2f3a9ab0423063045cb5564174","police_call","Dispute near PARK RD - PINE HILL RD","2026-11-26",43.67478,-79.38413,"South Rosedale",""],["8f2c60209559a878ce12c1d6b2c979ca15cd1fe4","police_call","Fight near EGLINTON AVE E - MOUNT PLEASANT RD","2026-11-26",43.70842,-79.39016,"Davisville",""],["3eca410c2e90b83feb5407b322990cbcabd79d24","police_call","Fail To Remain Property Damage Collision near ST ANDREWS GDNS - ST ANDREWS GDNS","2026-11-26",43.68459,-79.37663,"North Rosedale",""]]</script>
+<script>
+(function () {
+  'use strict';
+  var fmtDay = new Intl.DateTimeFormat('en-CA', { weekday: 'short', day: 'numeric', month: 'short' });
+  var fmtTime = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: '2-digit' });
+  function relative(d) {
+    var s = (Date.now() - d.getTime()) / 1000;
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    if (s < 86400 * 7) return Math.round(s / 86400) + ' d ago';
+    return fmtDay.format(d);
+  }
+  document.querySelectorAll('time[data-ts]').forEach(function (t) {
+    var d = new Date(t.dataset.ts);
+    if (isNaN(d)) return;
+    t.textContent = relative(d);
+    t.title = fmtDay.format(d) + ', ' + fmtTime.format(d);
+  });
+  document.querySelectorAll('.events .d[data-date]').forEach(function (el) {
+    var d = new Date(el.dataset.date + 'T12:00:00');
+    var small = el.querySelector('small');
+    el.textContent = fmtDay.format(d);
+    if (small) el.appendChild(small);
+  });
+
+  // Near home. The pin is set on the map page and lives only in this browser.
+  var home = null;
+  try { home = JSON.parse(localStorage.getItem('leaside.home.v1') || 'null'); } catch (e) {}
+  if (!home || typeof home.lat !== 'number') return;
+  var rows = JSON.parse(document.getElementById('near').textContent);
+  var R = home.radius || 500;
+  function metres(lat, lon) {
+    var dy = (lat - home.lat) * 111320, dx = (lon - home.lon) * 111320 * Math.cos(home.lat * Math.PI / 180);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  var NAMES = { police_call: 'Police call', crime: 'Reported crime', collision: 'Collision', inspection: 'Inspection', city_notice: 'City notice' };
+  var near = rows.map(function (r) { return { r: r, m: metres(r[4], r[5]) }; })
+    .filter(function (x) { return x.m <= R; })
+    .sort(function (a, b) { return a.r[3] < b.r[3] ? 1 : -1; });
+  var block = document.getElementById('home-block'), list = document.getElementById('home-list');
+  block.hidden = false;
+  document.getElementById('home-sub').textContent = near.length
+    ? near.length + ' located record' + (near.length === 1 ? '' : 's') + ' within ' + R + ' m of your pin in the last 30 days. Police records sit at the nearest intersection, so "near" is approximate.'
+    : 'Nothing located within ' + R + ' m of your pin in the last 30 days.';
+  near.slice(0, 15).forEach(function (x) {
+    var r = x.r, li = document.createElement('li');
+    var kind = document.createElement('span'); kind.className = 'tag'; kind.textContent = NAMES[r[1]] || r[1];
+    li.appendChild(kind);
+    if (r[7]) { var a = document.createElement('a'); a.href = r[7]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r[2]; li.appendChild(a); }
+    else { li.appendChild(document.createTextNode(r[2])); }
+    var d = document.createElement('span'); d.className = 'dist'; d.textContent = Math.round(x.m) + ' m · ' + r[3]; li.appendChild(d);
+    list.appendChild(li);
+  });
+})();
+</script>
+</body>
+</html>
